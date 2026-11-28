@@ -8,6 +8,7 @@ const productSchema = new Scheema({
     auto: true, required: true },
     name: { type: String, required: true },
     description: { type: String, required: true },
+    bestseller: { type: Boolean, required: true, default: false },
     categoryId: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', required: true },
     brandId: { type: mongoose.Schema.Types.ObjectId, ref: 'Brand', required: true },
     price: { type: Number, required: true },

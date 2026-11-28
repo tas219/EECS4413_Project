@@ -58,6 +58,17 @@ const getProductsByBrand = async (req, res) => {
     }
 };
 
+//get all bestseller products
+const getBestsellerProducts = async (req, res) => {
+    try {
+        const products = await Product.find({ bestseller: true });
+        res.json(products);
+    } catch (error) {
+        console.error('Error fetching bestseller products:', error);
+        res.status(500).json({ error: error.message });
+    }
+};
+
 //create a new product
 const createProduct = async (req, res) => {
     try {
@@ -108,6 +119,7 @@ export default {
     getProductById,
     getProductsByCategory,
     getProductsByBrand,
+    getBestsellerProducts,
     createProduct,
     updateProduct,
     deleteProduct
