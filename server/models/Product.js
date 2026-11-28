@@ -1,14 +1,15 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const Scheema = mongoose.Schema;
 
 // Define the product schema
 const productSchema = new Scheema({
-    id: { type: Number, required: true },
+    id: { type: mongoose.Schema.Types.ObjectId,
+    auto: true, required: true },
     name: { type: String, required: true },
     description: { type: String, required: true },
-    category: { type: String, required: true },
-    brand: { type: String, required: true },
+    categoryId: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', required: true },
+    brandId: { type: mongoose.Schema.Types.ObjectId, ref: 'Brand', required: true },
     price: { type: Number, required: true },
     quantity: { type: Number, required: true },
     imageUrl: { type: String, required: true }
@@ -16,4 +17,4 @@ const productSchema = new Scheema({
 
 // Create a model from the schema and export it
 const Product = mongoose.model('Product', productSchema);
-module.exports = Product;
+export default Product;
