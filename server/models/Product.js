@@ -1,11 +1,9 @@
 import mongoose from 'mongoose';
 
-const Scheema = mongoose.Schema;
+const Schema = mongoose.Schema;
 
 // Define the product schema
-const productSchema = new Scheema({
-    id: { type: mongoose.Schema.Types.ObjectId,
-    auto: true, required: true },
+const productSchema = new Schema({
     name: { type: String, required: true },
     description: { type: String, required: true },
     bestseller: { type: Boolean, required: true, default: false },

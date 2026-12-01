@@ -16,7 +16,7 @@ router.get('/products/category/:categoryId', productController.getProductsByCate
 router.get('/products/brand/:brandId', productController.getProductsByBrand);
 
 //Get bestseller products
-router.get('/products/bestsellers', productController.getBestsellerProducts);
+router.get('/bestsellers', productController.getBestsellerProducts);
 
 //Post a new product
 router.post('/products', productController.createProduct);

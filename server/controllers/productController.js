@@ -1,10 +1,16 @@
 import Product from '../models/Product.js';
 import mongoose from 'mongoose';
 
+// Replaces brandId / categoryId (plain ids) with { _id, name } in responses.
+const populateFields = [
+    { path: 'brandId', select: 'name' },
+    { path: 'categoryId', select: 'name' }
+];
+
 //get all products
 const getAllProducts = async (req, res) => {
     try {
-        const products = await Product.find();
+        const products = await Product.find().populate(populateFields);
         res.json(products);
     } catch (error) {
         console.error('Error fetching products:', error);
@@ -19,7 +25,7 @@ const getProductById = async (req, res) => {
             return res.status(400).json({ error: 'Invalid product ID' });
         }
         
-        const product = await Product.findById(req.params.id);
+        const product = await Product.findById(req.params.id).populate(populateFields);
         if (!product) {
             return res.status(404).json({ error: 'Product not found' });
         }
@@ -36,7 +42,7 @@ const getProductsByCategory = async (req, res) => {
         if (!mongoose.Types.ObjectId.isValid(req.params.categoryId)) {
             return res.status(400).json({ error: 'Invalid category ID' });
         }
-        const products = await Product.find({ categoryId: req.params.categoryId });
+        const products = await Product.find({ categoryId: req.params.categoryId }).populate(populateFields);
         res.json(products);
     } catch (error) {
         console.error('Error fetching products by category:', error);
@@ -50,7 +56,7 @@ const getProductsByBrand = async (req, res) => {
         if (!mongoose.Types.ObjectId.isValid(req.params.brandId)) {
             return res.status(400).json({ error: 'Invalid brand ID' });
         }
-        const products = await Product.find({ brandId: req.params.brandId });
+        const products = await Product.find({ brandId: req.params.brandId }).populate(populateFields);
         res.json(products);
     } catch (error) { 
         console.error('Error fetching products by brand:', error);
@@ -61,7 +67,7 @@ const getProductsByBrand = async (req, res) => {
 //get all bestseller products
 const getBestsellerProducts = async (req, res) => {
     try {
-        const products = await Product.find({ bestseller: true });
+        const products = await Product.find({ bestseller: true }).populate(populateFields);
         res.json(products);
     } catch (error) {
         console.error('Error fetching bestseller products:', error);
@@ -73,6 +79,8 @@ const getBestsellerProducts = async (req, res) => {
 const createProduct = async (req, res) => {
     try {
         const product = await Product.create(req.body);
+        // populate after saving so the response has the same shape as the GET routes
+        await product.populate(populateFields);
         res.status(201).json(product);
     } catch (error) {
         console.error('Error creating product:', error);
@@ -86,7 +94,8 @@ const updateProduct = async (req, res) => {
         if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
             return res.status(400).json({ error: 'Invalid product ID' });
         }
-        const product = await Product.findByIdAndUpdate(req.params.id, req.body, { new: true });
+        const product = await Product.findByIdAndUpdate(req.params.id, req.body, { new: true })
+            .populate(populateFields);
         if (!product) {
             return res.status(404).json({ error: 'Product not found' });
         }
@@ -123,4 +132,4 @@ export default {
     createProduct,
     updateProduct,
     deleteProduct
-}; 
+};
