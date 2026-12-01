@@ -1,27 +1,17 @@
-import {BrowserRouter as Router, Routes, Route} from 'react-router-dom';
-
-// pages and components
-import Home from './pages/Home';
-
-import Navbar from './components/Navbar';
-import Footer from './components/Footer';
+// src/App.js
+import { Routes, Route } from "react-router-dom";
+import Layout from "./components/Layout";
+import Home from "./pages/Home";
+import ProductPage from "./pages/ProductPage";
 
 function App() {
   return (
-    <div className="App">
-      <Router>
-        <Navbar />
-        <div className="pages">
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/products" element={<h1>Products Page</h1>} />
-            <Route path="/brands" element={<h1>Brands Page</h1>} />
-            <Route path="/categories" element={<h1>Categories Page</h1>} />
-          </Routes>
-        </div>
-      </Router>
-      <Footer />
-    </div>
+    <Routes>
+      <Route element={<Layout />}>
+        <Route path="/" element={<Home />} />
+        <Route path="/products/:id" element={<ProductPage />} />
+      </Route>
+    </Routes>
   );
 }
 

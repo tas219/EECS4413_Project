@@ -1,5 +1,4 @@
 import express from 'express';
-import Brand from '../models/Brand';
 import brandController from '../controllers/brandController.js';
 
 const router = express.Router();

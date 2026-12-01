@@ -1,7 +1,7 @@
 const Footer = () => {
   return (
     <footer>
-        <p>footer content</p>
+        {/* <p>footer content</p> */}
     </footer>
   );
 }

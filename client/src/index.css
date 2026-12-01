@@ -1,13 +1,699 @@
-body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
+
+/* --------------------------------------------------------------------------
+   1. Design tokens (colours, fonts and spacing)
+   -------------------------------------------------------------------------- */
+:root {
+  --color-accent: #ff1695;        /* GLORIOSA logo, active/hover links */
+  --color-accent-light: #ffe7f4;  /* hero banner background */
+  --color-text: #111111;
+  --color-muted: #7a7a7a;         /* descriptions, breadcrumbs */
+  --color-border: #c4c4c4;        /* light dividers (nav underline) */
+  --color-border-strong: #333333; /* inputs, outlined buttons */
+  --color-placeholder: #d9d9d9;   /* grey boxes while images load */
+  --color-black: #000000;
+  --color-white: #ffffff;
+
+  --font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --radius-pill: 999px;
+  --radius-sm: 4px;
+
+  --page-max: 1280px;
+  --page-gutter: clamp(16px, 5vw, 80px);
 }
 
-code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
+/* --------------------------------------------------------------------------
+   2. Base / reset
+   -------------------------------------------------------------------------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-family);
+  font-size: 1rem;
+  line-height: 1.4;
+  color: var(--color-text);
+  background: var(--color-white);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, p, ol, ul {
+  margin: 0;
+}
+
+ol, ul {
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   3. Shared utilities
+   -------------------------------------------------------------------------- */
+
+/* Centres content and sets the left/right page margins.
+   Put it INSIDE full-width bars (header, nav, hero) so their backgrounds
+   and borders still stretch edge to edge. */
+.container {
+  width: 100%;
+  max-width: var(--page-max);
+  margin-inline: auto;
+  padding-inline: var(--page-gutter);
+}
+
+/* Text that screen readers read but sighted users don't see
+   (labels for the search box, text for icon-only buttons). */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Pill-shaped button base. Always combine with a modifier below. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 28px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Black filled pill - "Add to Cart" */
+.btn--primary {
+  background: var(--color-black);
+  color: var(--color-white);
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: var(--color-accent);
+}
+
+/* White pill with thin outline - "View More" */
+.btn--outline {
+  background: var(--color-white);
+  color: var(--color-text);
+  border-color: var(--color-border-strong);
+}
+
+.btn--outline:hover:not(:disabled) {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+/* Bare button that only holds an icon (arrows, search magnifier). */
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  padding: 4px;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+}
+
+.icon-btn:hover {
+  color: var(--color-accent);
+}
+
+/* --------------------------------------------------------------------------
+   4. Header 
+   -------------------------------------------------------------------------- */
+.site-header {
+  background: var(--color-white);
+}
+
+/* Row that holds logo | search | sign in + cart */
+.header__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding-block: 24px 16px;
+}
+
+.logo {
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--color-accent);
+}
+
+/* The <form> wrapping the search input */
+.search-bar {
+  position: relative;
+  flex: 0 1 400px;
+}
+
+.search-bar__input {
+  width: 100%;
+  padding: 9px 44px 9px 18px;
+  font-size: 0.8125rem;
+  background: var(--color-white);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+}
+
+.search-bar__input::placeholder {
+  color: var(--color-muted);
+}
+
+/* Magnifier icon button, sits inside the input on the right */
+.search-bar__button {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  color: var(--color-muted);
+}
+
+/* Wraps "Sign In" and the Cart button */
+.header__actions {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.header__link {
+  font-size: 1.0625rem;
+  font-weight: 500;
+}
+
+.header__link:hover {
+  color: var(--color-accent);
+}
+
+/* Black pill: cart icon + the word "Cart" */
+.cart-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 18px;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  background: var(--color-black);
+  color: var(--color-white);
+  border-radius: var(--radius-pill);
+  transition: background-color 0.15s;
+}
+
+.cart-button:hover {
+  background: var(--color-accent);
+}
+
+/* --------------------------------------------------------------------------
+   5. Category nav 
+   -------------------------------------------------------------------------- */
+/* Full-width <nav>; its border is the thin line under the header */
+.main-nav {
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* <ul> inside .container. Scrolls sideways on small screens. */
+.main-nav__list {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  padding-block: 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.main-nav__list::-webkit-scrollbar {
+  display: none;
+}
+
+.main-nav__link {
+  flex: none;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.main-nav__link:hover,
+.main-nav__link[aria-current="page"] {
+  color: var(--color-accent);
+}
+
+/* Always-pink link: "Best Sellers" */
+.main-nav__link--accent {
+  color: var(--color-accent);
+}
+
+/* --------------------------------------------------------------------------
+   6. Hero banner 
+   -------------------------------------------------------------------------- */
+/* Full-width pink band */
+.hero {
+  background: var(--color-accent-light);
+  overflow: hidden; /* stops sparkles poking out on small screens */
+  padding-block: clamp(36px, 5vw, 64px);
+}
+
+/* Shrink-wraps the headline so sparkles can be positioned against it */
+.hero__content {
+  position: relative;
+  display: inline-block;
+}
+
+.hero__title {
+  font-size: clamp(1.5rem, 3.2vw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* White four-point star. Empty <span aria-hidden="true">. Add one
+   modifier: --left or --right. */
+.hero__sparkle {
+  position: absolute;
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.hero__sparkle--left {
+  left: -42px;
+  bottom: -28px;
+}
+
+.hero__sparkle--right {
+  top: -34px;
+  right: -48px;
+  width: 36px;
+  height: 36px;
+}
+
+/* --------------------------------------------------------------------------
+   7. Product sections on the home page  
+   -------------------------------------------------------------------------- */
+/* One block of the home page (e.g. Best Sellers). Put .container inside it. */
+.section {
+  padding-block: 48px 56px;
+}
+
+/* Title on the left, arrows on the right */
+.section__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.section__title {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+/* Wraps the < > buttons (each one is an .icon-btn) */
+.carousel-controls {
+  display: flex;
+  gap: 12px;
+}
+
+/* Horizontally scrolling row of ProductCards.
+   --per-view = how many cards are visible at once. */
+.product-row {
+  --per-view: 5;
+  --gap: 24px;
+  display: flex;
+  gap: var(--gap);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.product-row::-webkit-scrollbar {
+  display: none;
+}
+
+/* Sizes each card so exactly --per-view fit in the row.
+   Only applies to cards that are inside .product-row. */
+.product-row .product-card {
+  flex: 0 0 calc((100% - (var(--per-view) - 1) * var(--gap)) / var(--per-view));
+  scroll-snap-align: start;
+}
+
+/* Holds the centred "View More" button */
+.section__footer {
+  display: flex;
+  justify-content: center;
+  margin-top: 36px;
+}
+
+/* --------------------------------------------------------------------------
+   8. Product card - whole card is one <Link>
+   -------------------------------------------------------------------------- */
+.product-card {
+  display: block;
+}
+
+/* Square box that holds the photo; grey shows while loading */
+.product-card__image-wrap {
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  background: var(--color-placeholder);
+}
+
+.product-card__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.product-card__brand {
+  margin-top: 14px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.product-card__name {
+  margin-top: 6px;
+  font-size: 0.8125rem;
+}
+
+.product-card__price {
+  margin-top: 10px;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.product-card:hover .product-card__name {
+  color: var(--color-accent);
+}
+
+/* --------------------------------------------------------------------------
+   9. Product page  
+   -------------------------------------------------------------------------- */
+/* <main> on the product page. Put .container on the same element. */
+.product-page {
+  padding-bottom: 72px;
+}
+
+/* ---- Breadcrumbs (Breadcrumbs.jsx) ---- */
+.breadcrumbs {
+  padding-block: 28px 24px;
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+}
+
+.breadcrumbs__list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* The ">" between items is drawn by CSS, don't type it in JSX */
+.breadcrumbs__item + .breadcrumbs__item::before {
+  content: ">";
+  margin-inline: 8px;
+}
+
+.breadcrumbs__link:hover {
+  color: var(--color-accent);
+}
+
+/* Last item (current product) - plain text, darker, no link */
+.breadcrumbs__current {
+  color: var(--color-text);
+}
+
+/* Two-column layout: gallery left, info right. Stacks on mobile. */
+.product-detail {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 56px;
+  align-items: start;
+}
+
+/* ---- Gallery (ProductGallery.jsx) ---- */
+.gallery__main {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  background: var(--color-placeholder);
+}
+
+.gallery__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Prev / next arrows on top of the big image (each is also .icon-btn) */
+.gallery__arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.gallery__arrow--prev {
+  left: 12px;
+}
+
+.gallery__arrow--next {
+  right: 12px;
+}
+
+.gallery__thumbs {
+  display: flex;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+/* A clickable <button> wrapping each thumbnail image */
+.gallery__thumb {
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  overflow: hidden;
+  background: var(--color-placeholder);
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+
+.gallery__thumb-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Add to the thumbnail currently shown in the big image */
+.gallery__thumb--active {
+  border-color: var(--color-accent);
+}
+
+/* ---- Info panel (ProductInfo.jsx) ---- */
+.product-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+/* <h1> holding the brand and the product name */
+.product-info__name {
+  font-size: 1.125rem;
+  font-weight: 400;
+}
+
+/* <span> inside the <h1>, on its own line above the name */
+.product-info__brand {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.product-info__price {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+/* "Select a Type" dropdown (put on the <select>) */
+.select-field {
+  width: 100%;
+  padding: 10px 40px 10px 14px;
+  font-size: 0.875rem;
+  background-color: var(--color-white);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23111' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  appearance: none;
+  cursor: pointer;
+}
+
+/* Row with the quantity stepper and the Add to Cart button */
+.product-info__actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* ---- Quantity stepper (QuantitySelector.jsx): [ - | 1 | + ] ---- */
+.quantity {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+}
+
+/* The - and + buttons */
+.quantity__btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 38px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.quantity__btn:hover:not(:disabled) {
+  color: var(--color-accent);
+}
+
+.quantity__btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* The number in the middle (<input type="number"> or <span>) */
+.quantity__value {
+  width: 44px;
+  height: 38px;
+  text-align: center;
+  background: none;
+  border: 0;
+  border-inline: 1px solid var(--color-border-strong);
+  -moz-appearance: textfield;
+}
+
+.quantity__value::-webkit-outer-spin-button,
+.quantity__value::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+/* Stock line under the quantity, e.g. "In stock". Add --low for the
+   "Almost gone" warning. */
+.stock-message {
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+}
+
+.stock-message--low {
+  font-weight: 600;
+  color: var(--color-accent);
+}
+
+.product-info__description {
+  margin-top: 6px;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+
+/* --------------------------------------------------------------------------
+   10. Responsive
+   -------------------------------------------------------------------------- */
+@media (max-width: 1024px) {
+  .product-row {
+    --per-view: 4;
+  }
+}
+
+@media (max-width: 800px) {
+  .product-row {
+    --per-view: 3;
+    --gap: 16px;
+  }
+
+  .product-detail {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+}
+
+@media (max-width: 700px) {
+  /* Logo + actions on row 1, search bar full width on row 2 */
+  .header__inner {
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .search-bar {
+    order: 3;
+    flex: 1 1 100%;
+  }
+
+  .logo {
+    font-size: 1.5rem;
+  }
+
+  .hero__sparkle--left {
+    left: -14px;
+  }
+
+  .hero__sparkle--right {
+    right: -14px;
+  }
+}
+
+@media (max-width: 520px) {
+  .product-row {
+    --per-view: 2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }
