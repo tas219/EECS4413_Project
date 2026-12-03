@@ -364,12 +364,39 @@ select {
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
+  scroll-behavior: smooth;
+  anchor-name: --carousel;
 }
 
 .product-row::-webkit-scrollbar {
   display: none;
 }
-
+/* Technically these are only supported on some browsers as they are
+experimental css features but I am a bit too lazy to make the buttons myself*/
+.product-row::scroll-button(right){
+  content: ">";
+  border: none;
+  background-color: #ffffff;
+  font-size: 2rem;
+  cursor: pointer;
+  position:fixed;
+  position-anchor: --carousel;
+  position-area: right top;
+  translate: -100% -10%;
+  border-radius: 50%;
+}
+.product-row::scroll-button(left){
+  content: "<";
+  border: none;
+  background-color: #ffffff;
+  font-size: 2rem;
+  cursor: pointer;
+  position:fixed;
+  position-anchor: --carousel;
+  position-area: right top;
+  translate: -200% -10%;
+  border-radius: 50%;
+}
 /* Sizes each card so exactly --per-view fit in the row.
    Only applies to cards that are inside .product-row. */
 .product-row .product-card {

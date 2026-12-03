@@ -41,7 +41,7 @@ const Navbar = () => {
         {/* Best Sellers is not a category */}
         <li>
           <NavLink
-            to="/best-sellers"
+            to="/bestsellers"
             className="main-nav__link main-nav__link--accent"
           >
             Best Sellers
