@@ -461,34 +461,6 @@ experimental css features but I am a bit too lazy to make the buttons myself*/
   padding-bottom: 72px;
 }
 
-/* ---- Breadcrumbs (Breadcrumbs.jsx) ---- */
-.breadcrumbs {
-  padding-block: 28px 24px;
-  font-size: 0.8125rem;
-  color: var(--color-muted);
-}
-
-.breadcrumbs__list {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-}
-
-/* The ">" between items is drawn by CSS, don't type it in JSX */
-.breadcrumbs__item + .breadcrumbs__item::before {
-  content: ">";
-  margin-inline: 8px;
-}
-
-.breadcrumbs__link:hover {
-  color: var(--color-accent);
-}
-
-/* Last item (current product) - plain text, darker, no link */
-.breadcrumbs__current {
-  color: var(--color-text);
-}
-
 /* Two-column layout: gallery left, info right. Stacks on mobile. */
 .product-detail {
   display: grid;
@@ -500,7 +472,7 @@ experimental css features but I am a bit too lazy to make the buttons myself*/
 /* ---- Product Image ---- */
 .gallery__main {
   position: relative;
-  aspect-ratio: 3 / 2;
+  aspect-ratio: 4 / 3;
   overflow: hidden;
   background: var(--color-placeholder);
 }
@@ -511,7 +483,7 @@ experimental css features but I am a bit too lazy to make the buttons myself*/
   object-fit: cover;
 }
 
-/* ---- Info panel (ProductInfo.jsx) ---- */
+/* ---- Info panel ---- */
 .product-info {
   display: flex;
   flex-direction: column;
@@ -538,21 +510,6 @@ experimental css features but I am a bit too lazy to make the buttons myself*/
   font-weight: 700;
 }
 
-/* "Select a Type" dropdown (put on the <select>) */
-.select-field {
-  width: 100%;
-  padding: 10px 40px 10px 14px;
-  font-size: 0.875rem;
-  background-color: var(--color-white);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23111' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 12px center;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
-  appearance: none;
-  cursor: pointer;
-}
-
 /* Row with the quantity stepper and the Add to Cart button */
 .product-info__actions {
   display: flex;
@@ -560,7 +517,7 @@ experimental css features but I am a bit too lazy to make the buttons myself*/
   gap: 16px;
 }
 
-/* ---- Quantity stepper (QuantitySelector.jsx): [ - | 1 | + ] ---- */
+/* ---- Quantity stepper ---- */
 .quantity {
   display: inline-flex;
   align-items: center;
