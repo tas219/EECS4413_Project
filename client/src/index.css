@@ -332,7 +332,7 @@ select {
    -------------------------------------------------------------------------- */
 /* One block of the home page (e.g. Best Sellers). Put .container inside it. */
 .section {
-  padding-block: 48px 56px;
+  padding-block: 48px 20px;
 }
 
 /* Title on the left, arrows on the right */
@@ -348,11 +348,6 @@ select {
   font-weight: 600;
 }
 
-/* Wraps the < > buttons (each one is an .icon-btn) */
-.carousel-controls {
-  display: flex;
-  gap: 12px;
-}
 
 /* Horizontally scrolling row of ProductCards.
    --per-view = how many cards are visible at once. */

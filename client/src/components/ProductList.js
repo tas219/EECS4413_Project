@@ -12,8 +12,11 @@ const ProductList = ({ products = [], message = "" }) => {
             <div className="container">
                 <div className="section__header">
                     <h2 className="section__title">{message} Products</h2>
+                    
                 </div>
-
+                <div className="section__header">
+                    <p>({products.length} items)</p>
+                </div>
                 <div className="product-grid">
                     {visibleProducts.map((product) => (
                         <ProductCard key={product._id} product={product} />

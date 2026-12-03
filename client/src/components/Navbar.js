@@ -28,9 +28,9 @@ const Navbar = () => {
     <nav className="main-nav">
       <ul className="container main-nav__list">
         {categories.map((category) => (
-          <li key={category.id}>
+          <li key={category._id}>
             <NavLink
-              to={`/category/${category.id}`}
+              to={`/category/${category._id}`}
               className="main-nav__link"
             >
               {category.name}
