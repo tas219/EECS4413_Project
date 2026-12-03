@@ -411,6 +411,12 @@ experimental css features but I am a bit too lazy to make the buttons myself*/
   margin-top: 36px;
 }
 
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 32px 24px;
+}
+
 /* --------------------------------------------------------------------------
    8. Product card - whole card is one <Link>
    -------------------------------------------------------------------------- */
@@ -496,7 +502,7 @@ experimental css features but I am a bit too lazy to make the buttons myself*/
   align-items: start;
 }
 
-/* ---- Gallery (ProductGallery.jsx) ---- */
+/* ---- Product Image ---- */
 .gallery__main {
   position: relative;
   aspect-ratio: 3 / 2;
@@ -508,49 +514,6 @@ experimental css features but I am a bit too lazy to make the buttons myself*/
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-
-/* Prev / next arrows on top of the big image (each is also .icon-btn) */
-.gallery__arrow {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-}
-
-.gallery__arrow--prev {
-  left: 12px;
-}
-
-.gallery__arrow--next {
-  right: 12px;
-}
-
-.gallery__thumbs {
-  display: flex;
-  gap: 16px;
-  margin-top: 16px;
-}
-
-/* A clickable <button> wrapping each thumbnail image */
-.gallery__thumb {
-  width: 64px;
-  height: 64px;
-  padding: 0;
-  overflow: hidden;
-  background: var(--color-placeholder);
-  border: 2px solid transparent;
-  cursor: pointer;
-}
-
-.gallery__thumb-image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-/* Add to the thumbnail currently shown in the big image */
-.gallery__thumb--active {
-  border-color: var(--color-accent);
 }
 
 /* ---- Info panel (ProductInfo.jsx) ---- */
@@ -673,6 +636,10 @@ experimental css features but I am a bit too lazy to make the buttons myself*/
   .product-row {
     --per-view: 4;
   }
+
+  .product-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 800px) {
@@ -684,6 +651,11 @@ experimental css features but I am a bit too lazy to make the buttons myself*/
   .product-detail {
     grid-template-columns: 1fr;
     gap: 32px;
+  }
+
+  .product-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px 16px;
   }
 }
 
@@ -715,6 +687,10 @@ experimental css features but I am a bit too lazy to make the buttons myself*/
 @media (max-width: 520px) {
   .product-row {
     --per-view: 2;
+  }
+
+  .product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
