@@ -1,0 +1,150 @@
+
+.auth-page {
+    min-height: 85vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: white;
+    font-family: Arial, sans-serif;
+    padding: 30px 20px;
+    box-sizing: border-box;
+}
+
+/* Shared pink container */
+.auth-card {
+    background-color: #fce5f1;
+    width: 480px;
+    max-width: 100%;
+    border-radius: 16px;
+    padding: 60px 100px;
+    box-sizing: border-box;
+    color: black;
+}
+
+.login-card {
+    padding-top: 90px;
+    padding-bottom: 90px;
+}
+
+.signup-card {
+    padding-top: 60px;
+    padding-bottom: 40px;
+}
+
+/* Page headings */
+.auth-card h2 {
+    text-align: center;
+    font-size: 28px;
+    font-weight: bold;
+    margin: 0 0 24px;
+}
+
+/* Form labels */
+.auth-card label {
+    display: block;
+    font-size: 13px;
+    margin-bottom: 8px;
+}
+
+/* Input fields */
+.auth-card input {
+    width: 100%;
+    height: 36px;
+    padding: 8px 10px;
+    margin-bottom: 12px;
+    border: 1px solid #888;
+    border-radius: 4px;
+    background-color: white;
+    box-sizing: border-box;
+}
+
+.auth-card input:focus {
+    outline: 1px solid #ff1493;
+    border-color: #ff1493;
+}
+
+/* Black submit buttons */
+.auth-card button[type="submit"] {
+    width: 100%;
+    height: 36px;
+    background-color: black;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    font-size: 14px;
+    cursor: pointer;
+    margin-top: 5px;
+}
+
+.auth-card button[type="submit"]:hover {
+    background-color: #333;
+}
+
+/* Login links */
+.auth-links {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.auth-card a,
+.forgot-password {
+    color: black;
+    font-size: 12px;
+    text-decoration: none;
+}
+
+.forgot-password {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+}
+
+.auth-card a:hover,
+.forgot-password:hover {
+    text-decoration: underline;
+}
+
+/* Signup footer */
+.signup-footer {
+    text-align: center;
+    font-size: 12px;
+    margin-top: 20px;
+    margin-bottom: 0;
+}
+
+.signup-footer a {
+    font-weight: bold;
+}
+
+/* Forgot Password Page */
+
+.forgot-card {
+    padding-top: 65px;
+    padding-bottom: 65px;
+}
+
+.auth-description {
+    font-size: 13px;
+    line-height: 1.6;
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+.reset-message {
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.reset-message h3 {
+    font-size: 18px;
+    margin-bottom: 15px;
+}
+
+.reset-message small {
+    color: #666;
+}

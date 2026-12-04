@@ -1,0 +1,70 @@
+
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import './auth.css';
+
+function Login() {
+    const navigate = useNavigate();
+
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [error, setError] = useState('');
+
+    const handleLogin = (e) => {
+        e.preventDefault();
+        setError('');
+    };
+
+    return (
+        <div className="auth-page">
+            <div className="auth-card login-card">
+                <h2>Sign In</h2>
+
+                <form onSubmit={handleLogin}>
+
+                    <label htmlFor="email">Email</label>
+
+                    <input
+                        id="email"
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        required
+                    />
+
+                    <label htmlFor="password">Password</label>
+
+                    <input
+                        id="password"
+                        type="password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        required
+                    />
+
+                    {error && (
+                        <p style={{
+                            color: 'red',
+                            fontSize: '12px'
+                        }}>
+                            {error}
+                        </p>
+                    )}
+
+                    <button type="submit">Sign In</button>
+
+                    <div className="auth-links">
+                        <Link to="/signup">Sign up here</Link>
+
+                        <Link to="/forgot-password">
+                            Forgot Password?
+                        </Link>
+                    </div>
+
+                </form>
+            </div>
+        </div>
+    );
+}
+
+export default Login;
