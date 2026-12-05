@@ -1,6 +1,6 @@
-
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import axios from 'axios';
+import { Link, useNavigate } from 'react-router-dom';
 import './auth.css';
 
 function Signup() {
@@ -8,12 +8,35 @@ function Signup() {
     const [lastName, setLastName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [error, setError] = useState('');
+    const [busy, setBusy] = useState(false);
 
-    const handleSignup = (e) => {
+    const navigate = useNavigate();
+
+    const handleSignup = async (e) => {
         e.preventDefault();
+        setError('');
+        setBusy(true);
 
-        // Backend registration will be added later
-        alert('Sign up submitted');
+        try {
+            await axios.post('/api/auth/signup', {
+                firstName,
+                lastName,
+                email,
+                password
+            });
+
+            navigate('/login', {
+                state: { registered: true }
+            });
+        } catch (err) {
+            setError(
+                err.response?.data?.message ||
+                'Unable to create account. Please try again.'
+            );
+        } finally {
+            setBusy(false);
+        }
     };
 
     return (
@@ -22,7 +45,9 @@ function Signup() {
                 <h2>Create an Account</h2>
 
                 <form onSubmit={handleSignup}>
-                    <label htmlFor="firstName">First Name (*)</label>
+                    <label htmlFor="firstName">
+                        First Name (*)
+                    </label>
                     <input
                         id="firstName"
                         type="text"
@@ -31,7 +56,9 @@ function Signup() {
                         required
                     />
 
-                    <label htmlFor="lastName">Last Name (*)</label>
+                    <label htmlFor="lastName">
+                        Last Name (*)
+                    </label>
                     <input
                         id="lastName"
                         type="text"
@@ -40,7 +67,9 @@ function Signup() {
                         required
                     />
 
-                    <label htmlFor="email">Email (*)</label>
+                    <label htmlFor="email">
+                        Email (*)
+                    </label>
                     <input
                         id="email"
                         type="email"
@@ -49,16 +78,27 @@ function Signup() {
                         required
                     />
 
-                    <label htmlFor="password">Password (*)</label>
+                    <label htmlFor="password">
+                        Password (*)
+                    </label>
                     <input
                         id="password"
                         type="password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
+                        minLength={8}
                         required
                     />
 
-                    <button type="submit">Sign Up</button>
+                    {error && (
+                        <p style={{ color: 'red' }} role="alert">
+                            {error}
+                        </p>
+                    )}
+
+                    <button type="submit" disabled={busy}>
+                        {busy ? 'Creating Account...' : 'Sign Up'}
+                    </button>
 
                     <p className="signup-footer">
                         Already have an account?{' '}
