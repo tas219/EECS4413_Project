@@ -411,6 +411,57 @@ experimental css features but I am a bit too lazy to make the buttons myself*/
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 32px 24px;
 }
+.sort-select,
+.sort-select::picker(select) {
+  appearance: base-select;
+}
+
+/* Closed box */
+.sort-select {
+  /* width: 185px; */
+  padding: 6px 12px;
+  font-family: var(--font-family);
+  font-weight: 700;
+  color: var(--color-accent);
+  background: var(--color-white);
+  border: none;
+  border-radius: 8px;
+  outline: none;
+}
+
+/* Open list */
+.sort-select::picker(select) {
+  padding: 5px;
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  outline: none;
+}
+
+.sort-select option {
+  padding: 8px 12px;
+  font-family: var(--font-family);
+  font-weight: 400;
+  color: var(--color-text);
+  border-radius: 6px;
+}
+
+.sort-select option + option {
+  margin-top: 4px;
+}
+
+.sort-select option:hover {
+  background: var(--color-accent-light);
+}
+
+.sort-select option:checked {
+  font-weight: 700;
+  color: var(--color-accent);
+}
+
+.sort-select option::checkmark {
+  display: none;
+}
 
 /* --------------------------------------------------------------------------
    8. Product card - whole card is one <Link>
