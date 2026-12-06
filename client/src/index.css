@@ -2,7 +2,7 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
 
 /* --------------------------------------------------------------------------
-   1. Design tokens (colours, fonts and spacing)
+  Design tokens (colours, fonts and spacing)
    -------------------------------------------------------------------------- */
 :root {
   --color-accent: #ff1695;        /* GLORIOSA logo, active/hover links */
@@ -25,7 +25,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   2. Base / reset
+  Base / reset
    -------------------------------------------------------------------------- */
 *,
 *::before,
@@ -41,6 +41,16 @@ body {
   color: var(--color-text);
   background: var(--color-white);
   -webkit-font-smoothing: antialiased;
+}
+
+.site-layout {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.site-main {
+  flex: 1;
 }
 
 h1, h2, h3, p, ol, ul {
@@ -75,7 +85,7 @@ select {
 }
 
 /* --------------------------------------------------------------------------
-   3. Shared utilities
+  Shared utilities
    -------------------------------------------------------------------------- */
 
 /* Centres content and sets the left/right page margins.
@@ -160,7 +170,7 @@ select {
 }
 
 /* --------------------------------------------------------------------------
-   4. Header 
+  Header 
    -------------------------------------------------------------------------- */
 .site-header {
   background: var(--color-white);
@@ -243,9 +253,16 @@ select {
 .cart-button:hover {
   background: var(--color-accent);
 }
+/* --------------------------------------------------------------------------
+  Header 
+   -------------------------------------------------------------------------- */
+   .footer__content{
+    background-color: var(--color-accent-light);
+    padding-block: clamp(18px, 5vw, 32px);
+   }
 
 /* --------------------------------------------------------------------------
-   5. Category nav 
+   Category nav 
    -------------------------------------------------------------------------- */
 /* Full-width <nav>; its border is the thin line under the header */
 .main-nav {
@@ -284,7 +301,7 @@ select {
 }
 
 /* --------------------------------------------------------------------------
-   6. Hero banner 
+  Hero banner 
    -------------------------------------------------------------------------- */
 /* Full-width pink band */
 .hero {
@@ -328,7 +345,7 @@ select {
 }
 
 /* --------------------------------------------------------------------------
-   7. Product sections on the home page  
+  Product sections on the home page  
    -------------------------------------------------------------------------- */
 /* One block of the home page (e.g. Best Sellers). Put .container inside it. */
 .section {
@@ -464,7 +481,7 @@ experimental css features but I am a bit too lazy to make the buttons myself*/
 }
 
 /* --------------------------------------------------------------------------
-   8. Product card - whole card is one <Link>
+   Product card - whole card is one <Link>
    -------------------------------------------------------------------------- */
 .product-card {
   display: block;
@@ -505,7 +522,7 @@ experimental css features but I am a bit too lazy to make the buttons myself*/
 }
 
 /* --------------------------------------------------------------------------
-   9. Product page  
+  Product page  
    -------------------------------------------------------------------------- */
 /* <main> on the product page. Put .container on the same element. */
 .product-page {
@@ -635,7 +652,7 @@ experimental css features but I am a bit too lazy to make the buttons myself*/
 }
 
 /* --------------------------------------------------------------------------
-   10. Responsive
+  Responsive
    -------------------------------------------------------------------------- */
 @media (max-width: 1024px) {
   .product-row {

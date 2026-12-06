@@ -1,7 +1,13 @@
 const Footer = () => {
   return (
     <footer>
-        {/* <p>footer content</p> */}
+      <div className="body">
+        <div className="footer__content">
+          <div className="container">
+            <p>© 2026 GLORIOSA</p>
+          </div>
+        </div>
+      </div>
     </footer>
   );
 }
