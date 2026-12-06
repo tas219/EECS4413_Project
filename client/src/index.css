@@ -480,7 +480,8 @@ experimental css features but I am a bit too lazy to make the buttons myself*/
 .gallery__image {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  background-color: #ffffff;
 }
 
 /* ---- Info panel ---- */
@@ -554,6 +555,7 @@ experimental css features but I am a bit too lazy to make the buttons myself*/
   border: 0;
   border-inline: 1px solid var(--color-border-strong);
   -moz-appearance: textfield;
+  appearance: textfield;
 }
 
 .quantity__value::-webkit-outer-spin-button,
