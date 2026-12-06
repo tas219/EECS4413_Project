@@ -11,7 +11,7 @@ const ProductList = ({ products = [], message = "" }) => {
         <section className="section">
             <div className="container">
                 <div className="section__header">
-                    <h2 className="section__title">{message} Products</h2>
+                    <h2 className="section__title">{message}</h2>
                     
                 </div>
                 <div className="section__header">

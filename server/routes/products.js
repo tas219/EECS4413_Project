@@ -6,6 +6,9 @@ const router = express.Router();
 // Get all products
 router.get('/products', productController.getAllProducts);
 
+// Search products
+router.get('/products/search', productController.searchProducts);
+
 //Get a single product by ID
 router.get('/products/:id', productController.getProductById);
 

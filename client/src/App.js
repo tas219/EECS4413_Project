@@ -1,9 +1,12 @@
 import { Routes, Route } from "react-router-dom";
 import Layout from "./components/Layout";
+
+// Main site pages
 import Home from "./pages/Home";
 import ProductPage from "./pages/ProductPage";
 import CategoryPage from "./pages/CategoryPage";
 import Bestsellers from "./pages/Bestsellers";
+import SearchResults from "./pages/SearchResults";
 
 // User Account pages
 import Login from "./pages/UserAccount/Login";
@@ -19,10 +22,12 @@ function App() {
         <AuthProvider>
             <Routes>
                 <Route element={<Layout />}>
+                    {/* Main site routes */}
                     <Route path="/" element={<Home />} />
                     <Route path="/products/:id" element={<ProductPage />} />
                     <Route path="/category/:id" element={<CategoryPage />} />
                     <Route path="/bestsellers" element={<Bestsellers />} />
+                    <Route path="/search" element={<SearchResults />} />
 
                     {/* User Account routes */}
                     <Route path="/login" element={<Login />} />
