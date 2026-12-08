@@ -1,19 +1,22 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './AuthContext';
 import './auth.css';
 
-function Login() {
+export default function Login() {
     const navigate = useNavigate();
+    const { state } = useLocation();
     const { passwordLogin } = useAuth();
+
+    const returnToCheckout = state?.returnTo === '/checkout';
 
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
 
-    const handleLogin = async (e) => {
-        e.preventDefault();
+    async function handleLogin(event) {
+        event.preventDefault();
         setError('');
         setBusy(true);
 
@@ -23,9 +26,8 @@ function Login() {
             if (user.role === 'admin') {
                 navigate('/admin', { replace: true });
             } else {
-                navigate('/', { replace: true });
+                navigate(returnToCheckout ? '/checkout' : '/', { replace: true });
             }
-            
         } catch (err) {
             setError(
                 err.response?.data?.message ||
@@ -34,40 +36,40 @@ function Login() {
         } finally {
             setBusy(false);
         }
-    };
+    }
 
     return (
         <div className="auth-page">
             <div className="auth-card login-card">
                 <h2>Sign In</h2>
 
+                {state?.registered && (
+                    <p role="status">Account created. Sign in to continue.</p>
+                )}
+
                 <form onSubmit={handleLogin}>
-
                     <label htmlFor="email">Email</label>
-
                     <input
                         id="email"
                         type="email"
+                        autoComplete="email"
                         value={email}
-                        onChange={(e) => setEmail(e.target.value)}
+                        onChange={event => setEmail(event.target.value)}
                         required
                     />
 
                     <label htmlFor="password">Password</label>
-
                     <input
                         id="password"
                         type="password"
+                        autoComplete="current-password"
                         value={password}
-                        onChange={(e) => setPassword(e.target.value)}
+                        onChange={event => setPassword(event.target.value)}
                         required
                     />
 
                     {error && (
-                        <p style={{
-                            color: 'red',
-                            fontSize: '12px'
-                        }} role="alert">
+                        <p role="alert" style={{ color: 'red', fontSize: '12px' }}>
                             {error}
                         </p>
                     )}
@@ -77,17 +79,17 @@ function Login() {
                     </button>
 
                     <div className="auth-links">
-                        <Link to="/signup">Sign up here</Link>
-
-                        <Link to="/forgot-password">
-                            Forgot Password?
+                        <Link
+                            to="/signup"
+                            state={returnToCheckout ? { returnTo: '/checkout' } : undefined}
+                        >
+                            Sign up here
                         </Link>
-                    </div>
 
+                        <Link to="/forgot-password">Forgot Password?</Link>
+                    </div>
                 </form>
             </div>
         </div>
     );
 }
-
-export default Login;

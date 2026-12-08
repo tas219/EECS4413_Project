@@ -5,6 +5,7 @@ import {
     useEffect,
     useState
 } from "react";
+
 import axios from "axios";
 
 const AuthContext = createContext();
@@ -17,42 +18,102 @@ export const AuthProvider = ({ children }) => {
         () => Boolean(localStorage.getItem(TOKEN_KEY))
     );
 
-    const startSession = ({ token, user }) => {
-        localStorage.setItem(TOKEN_KEY, token);
-        setUser(user);
-    };
+    // Start an authenticated session.
+    const startSession = useCallback(({ token, user }) => {
+        if (!token || !user) {
+            throw new Error("Invalid authentication response.");
+        }
 
-    const logout = useCallback(() => {
-        localStorage.removeItem(TOKEN_KEY);
-        setUser(null);
+        localStorage.setItem(TOKEN_KEY, token);
+
+        setUser(user);
+        setLoading(false);
     }, []);
 
+    // End the authenticated session.
+    const logout = useCallback(() => {
+        localStorage.removeItem(TOKEN_KEY);
+
+        // Remove private order confirmation information.
+        sessionStorage.removeItem("gloriosa.latestOrder");
+
+        setUser(null);
+        setLoading(false);
+
+        // Do not clear the shopping cart.
+    }, []);
+
+    // Restore the authenticated session after refreshing.
     useEffect(() => {
         const token = localStorage.getItem(TOKEN_KEY);
 
-        if (!token) return;
+        if (!token) {
+            setLoading(false);
+            return;
+        }
 
-        axios.get("/api/auth/me", {
-            headers: {
-                Authorization: `Bearer ${token}`
+        let active = true;
+
+        async function restoreSession() {
+            try {
+                const response = await axios.get(
+                    "/api/auth/me",
+                    {
+                        headers: {
+                            Authorization: `Bearer ${token}`
+                        }
+                    }
+                );
+
+                if (
+                    active &&
+                    localStorage.getItem(TOKEN_KEY) === token
+                ) {
+                    setUser(
+                        response.data.user ?? response.data
+                    );
+                }
+
+            } catch (err) {
+                if (
+                    active &&
+                    localStorage.getItem(TOKEN_KEY) === token
+                ) {
+                    logout();
+                }
+
+            } finally {
+                if (active) {
+                    setLoading(false);
+                }
             }
-        })
-            .then((res) => setUser(res.data))
-            .catch(logout)
-            .finally(() => setLoading(false));
+        }
+
+        restoreSession();
+
+        return () => {
+            active = false;
+        };
 
     }, [logout]);
 
-    const passwordLogin = async (email, password) => {
-        const res = await axios.post("/api/auth/login", {
-            email,
-            password
-        });
+    // Authenticate a customer or administrator.
+    const passwordLogin = useCallback(
+        async (email, password) => {
+            const response = await axios.post(
+                "/api/auth/login",
+                {
+                    email: email.trim().toLowerCase(),
+                    password
+                }
+            );
 
-        startSession(res.data);
+            startSession(response.data);
 
-        return res.data.user;
-    };
+            return response.data.user;
+        },
+        [startSession]
+    );
 
     return (
         <AuthContext.Provider

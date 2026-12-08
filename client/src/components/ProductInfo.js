@@ -1,11 +1,12 @@
 import { useState } from "react";
 import QuantitySelector from "./QuantitySelector";
+import { addToCart } from "../pages/Checkout/CheckoutStorage";
 
-// At or below this many items left, the stock message turns pink
 const LOW_STOCK_THRESHOLD = 5;
 
-const ProductInfo = ({ product, onAddToCart }) => {
+const ProductInfo = ({ product }) => {
     const [quantity, setQuantity] = useState(1);
+    const [feedback, setFeedback] = useState("");
 
     const soldOut = product.quantity <= 0;
     const lowStock = !soldOut && product.quantity <= LOW_STOCK_THRESHOLD;
@@ -15,8 +16,12 @@ const ProductInfo = ({ product, onAddToCart }) => {
     else if (lowStock) stockText = `Only ${product.quantity} left`;
 
     const handleAddToCart = () => {
-        // will be implemented later
-        if (onAddToCart) onAddToCart(product, quantity);
+        try {
+            addToCart(product, quantity);
+            setFeedback(`Added ${quantity} to your cart.`);
+        } catch (error) {
+            setFeedback(error.message);
+        }
     };
 
     return (
@@ -50,7 +55,11 @@ const ProductInfo = ({ product, onAddToCart }) => {
                 </button>
             </div>
 
-            <p className="product-info__description">Product Description: {product.description}</p>
+            <p role="status">{feedback}</p>
+
+            <p className="product-info__description">
+                Product Description: {product.description}
+            </p>
         </div>
     );
 };
