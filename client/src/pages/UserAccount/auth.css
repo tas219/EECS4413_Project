@@ -1,203 +1,264 @@
-
 .auth-page {
+    display: grid;
+    justify-items: center;
+    align-content: start;
     min-height: 85vh;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    background-color: white;
-    font-family: Arial, sans-serif;
-    padding: 30px 20px;
+    padding: clamp(24px, 6vw, 72px) 16px;
     box-sizing: border-box;
+    background: #fffafb;
+    color: #261b23;
+    font-family: inherit;
 }
 
-/* Shared pink container */
 .auth-card {
-    background-color: #fce5f1;
-    width: 480px;
-    max-width: 100%;
-    border-radius: 16px;
-    padding: 60px 100px;
+    --auth-accent: #a61562;
+    --auth-border: #e7cbd9;
+    width: min(100%, 450px);
+    padding: clamp(22px, 5vw, 44px);
     box-sizing: border-box;
-    color: black;
+    background: #fff;
+    border: 1px solid var(--auth-border);
+    border-radius: 24px;
+    box-shadow: 0 14px 40px rgb(77 26 54 / 8%);
 }
 
-.login-card {
-    padding-top: 90px;
-    padding-bottom: 90px;
+.auth-card.signup-card {
+    width: min(100%, 720px);
 }
 
-.signup-card {
-    padding-top: 60px;
-    padding-bottom: 40px;
-}
-
-/* Page headings */
 .auth-card h2 {
-    text-align: center;
-    font-size: 28px;
-    font-weight: bold;
     margin: 0 0 24px;
+    font-size: clamp(26px, 5vw, 34px);
+    line-height: 1.15;
+    text-align: center;
 }
 
-/* Form labels */
+.auth-card > svg {
+    display: block;
+    margin: 0 auto 14px;
+    color: var(--auth-accent);
+}
+
+.auth-card > h2 + p {
+    margin: -10px 0 24px;
+    text-align: center;
+    color: #66525e;
+}
+
 .auth-card label {
     display: block;
-    font-size: 13px;
-    margin-bottom: 8px;
+    margin: 0 0 6px;
+    font-size: 0.9rem;
+    font-weight: 600;
 }
 
-/* Input fields */
-.auth-card input {
+.auth-card input:not([type="checkbox"]),
+.auth-card select {
+    display: block;
     width: 100%;
-    height: 36px;
-    padding: 8px 10px;
-    margin-bottom: 12px;
-    border: 1px solid #888;
-    border-radius: 4px;
-    background-color: white;
+    min-height: 44px;
+    margin: 0 0 15px;
+    padding: 10px 12px;
     box-sizing: border-box;
+    border: 1px solid #cdbbc7;
+    border-radius: 9px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
 }
 
-.auth-card input:focus {
-    outline: 1px solid #ff1493;
-    border-color: #ff1493;
+.auth-card :is(input, select, button, a):focus-visible {
+    outline: 2px solid var(--auth-accent);
+    outline-offset: 3px;
 }
 
-/* Black submit buttons */
-.auth-card button[type="submit"] {
-    width: 100%;
-    height: 36px;
-    background-color: black;
-    color: white;
-    border: none;
-    border-radius: 4px;
-    font-size: 14px;
-    cursor: pointer;
-    margin-top: 5px;
+.auth-card fieldset {
+    min-inline-size: 0;
+    margin: 12px 0 20px;
+    padding: 16px;
+    border: 1px solid var(--auth-border);
+    border-radius: 14px;
+    background: #fff3f8;
 }
 
-.auth-card button[type="submit"]:hover {
-    background-color: #333;
+.auth-card legend {
+    padding: 0 8px;
+    color: #6d2349;
+    font-size: 0.95rem;
+    font-weight: 700;
 }
 
-/* Login links */
-.auth-links {
+/* My Account wraps each address field in a div. */
+.auth-card fieldset:has(> div) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 16px;
+}
+
+.auth-card fieldset > div:first-of-type {
+    grid-column: 1 / -1;
+}
+
+.auth-card fieldset > div :is(input, select) {
+    margin-bottom: 0;
+}
+
+.auth-card label:has(> input[type="checkbox"]) {
     display: flex;
-    justify-content: space-between;
     align-items: center;
     gap: 10px;
-    margin-top: 16px;
+    min-height: 44px;
+    margin-bottom: 12px;
+    cursor: pointer;
+}
+
+.auth-card input[type="checkbox"] {
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--auth-accent);
+}
+
+.auth-card button[type="submit"],
+.auth-card .reset-login-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 16px;
+    box-sizing: border-box;
+    border: 0;
+    border-radius: 10px;
+    background: var(--auth-accent);
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.auth-card button[type="submit"]:hover:not(:disabled),
+.auth-card .reset-login-button:hover {
+    background: #82104c;
+    text-decoration: none;
+}
+
+.auth-card button:disabled {
+    opacity: 0.65;
+    cursor: wait;
+}
+
+.auth-card > button[type="button"] {
+    min-height: 42px;
+    padding: 8px 16px;
+    border: 1px solid var(--auth-border);
+    border-radius: 9px;
+    background: #fff;
+    color: #6d2349;
+    font: inherit;
+    cursor: pointer;
+}
+
+.auth-card > button[type="button"]:hover:not(:disabled) {
+    background: #fff3f8;
+}
+
+.auth-card > section {
+    margin-top: 24px;
+    padding-top: 18px;
+    border-top: 1px solid var(--auth-border);
+}
+
+.auth-card > section h3 {
+    margin: 0 0 8px;
+    font-size: 1rem;
+}
+
+.auth-card > section p {
+    margin: 0;
+    color: #66525e;
+    line-height: 1.5;
+}
+
+.auth-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 18px;
 }
 
 .auth-card a,
 .forgot-password {
-    color: black;
-    font-size: 12px;
-    text-decoration: none;
+    color: #86174f;
+    font-weight: 600;
+    text-underline-offset: 3px;
 }
 
 .forgot-password {
-    background: none;
-    border: none;
     padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
     cursor: pointer;
 }
 
-.auth-card a:hover,
-.forgot-password:hover {
-    text-decoration: underline;
-}
-
-/* Signup footer */
-.signup-footer {
+.signup-footer,
+.auth-description,
+.reset-message,
+.reset-success,
+.demo-note {
     text-align: center;
-    font-size: 12px;
-    margin-top: 20px;
-    margin-bottom: 0;
+    line-height: 1.5;
 }
 
-.signup-footer a {
-    font-weight: bold;
-}
-
-/* Forgot Password Page */
-
-.forgot-card {
-    padding-top: 65px;
-    padding-bottom: 65px;
+.signup-footer {
+    margin: 18px 0 0;
+    font-size: 0.9rem;
 }
 
 .auth-description {
-    font-size: 13px;
-    line-height: 1.6;
-    text-align: center;
-    margin-bottom: 25px;
+    margin-bottom: 22px;
 }
 
-.reset-message {
-    text-align: center;
-    font-size: 13px;
-    line-height: 1.6;
-}
-
-.reset-message h3 {
-    font-size: 18px;
-    margin-bottom: 15px;
-}
-
-.reset-message small {
-    color: #666;
-}
-
-
-/* Forgot Password Success Screen */
-
-.reset-success {
-    text-align: center;
+.reset-message small,
+.demo-note {
+    color: #66525e;
 }
 
 .success-icon {
-    width: 76px;
-    height: 76px;
-    border: 3px solid #ff1493;
+    display: grid;
+    place-items: center;
+    width: 68px;
+    height: 68px;
+    margin: 0 auto 20px;
+    border: 2px solid var(--auth-accent);
     border-radius: 50%;
-    color: #ff1493;
-    font-size: 44px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: 0 auto 25px;
-}
-
-.reset-success h2 {
-    font-size: 26px;
-    line-height: 1.3;
+    color: var(--auth-accent);
+    font-size: 36px;
 }
 
 .auth-card .reset-login-button {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    width: 100%;
-    height: 36px;
-    background-color: black;
-    color: white;
-    border-radius: 4px;
-    font-size: 14px;
-    text-decoration: none;
     margin-top: 20px;
 }
 
-.auth-card .reset-login-button:hover {
-    background-color: #333;
-    text-decoration: none;
+.demo-note {
+    margin: 20px 0 0;
+    font-size: 0.8rem;
 }
 
-.demo-note {
-    font-size: 11px;
-    color: #777;
-    text-align: center;
-    line-height: 1.5;
-    margin-top: 24px;
-    margin-bottom: 0;
+@media (max-width: 560px) {
+    .auth-card {
+        border-radius: 16px;
+    }
+
+    .auth-card fieldset:has(> div) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .auth-card fieldset {
+        padding: 12px;
+    }
 }

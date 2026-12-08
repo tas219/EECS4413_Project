@@ -9,48 +9,175 @@ import {
 
 import { signToken } from "../middleware/auth.js";
 
-// Register a new customer
+const provinces = new Set([
+    "AB", "BC", "MB", "NB", "NL", "NS", "NT",
+    "NU", "ON", "PE", "QC", "SK", "YT"
+]);
+
+const paymentMethods = new Set([
+    "demo_approved",
+    "demo_declined"
+]);
+
+const addressFields = [
+    "address",
+    "city",
+    "province",
+    "postalCode",
+    "phone"
+];
+
+function isNonBlankString(value) {
+    return (
+        typeof value === "string" &&
+        value.trim().length > 0
+    );
+}
+
+function isValidEmail(email) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function isValidPaymentMethod(paymentMethodId) {
+    return paymentMethods.has(paymentMethodId);
+}
+
+function parseAddress(value) {
+    if (
+        !value ||
+        typeof value !== "object" ||
+        Array.isArray(value)
+    ) {
+        return null;
+    }
+
+    if (
+        !addressFields.every(
+            field => isNonBlankString(value[field])
+        )
+    ) {
+        return null;
+    }
+
+    const province =
+        value.province.trim().toUpperCase();
+
+    const postalCode =
+        value.postalCode
+            .replace(/\s/g, "")
+            .toUpperCase();
+
+    if (
+        !provinces.has(province) ||
+        !/^[A-Z]\d[A-Z]\d[A-Z]\d$/.test(postalCode)
+    ) {
+        return null;
+    }
+
+    return {
+        address: value.address.trim(),
+        city: value.city.trim(),
+        province,
+        postalCode:
+            `${postalCode.slice(0, 3)} ${postalCode.slice(3)}`,
+        phone: value.phone.trim()
+    };
+}
+
+// Register a new customer.
 export const signup = async (req, res) => {
     try {
-        const { firstName, lastName, email, password } = req.body;
+        const body = req.body ?? {};
 
-        if (![firstName, lastName, email, password].every(
-            value => typeof value === "string" && value.trim()
-        )) {
+        const {
+            firstName,
+            lastName,
+            email,
+            password,
+            paymentMethodId = "demo_approved"
+        } = body;
+
+        if (
+            ![
+                firstName,
+                lastName,
+                email,
+                password
+            ].every(isNonBlankString)
+        ) {
             return res.status(400).json({
-                message: "All fields are required."
+                message:
+                    "First name, last name, email, and password are required."
             });
         }
 
-        const normalizedEmail = email.trim().toLowerCase();
+        const normalizedEmail =
+            email.trim().toLowerCase();
 
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+        if (!isValidEmail(normalizedEmail)) {
             return res.status(400).json({
-                message: "Please enter a valid email address."
+                message:
+                    "Please enter a valid email address."
             });
         }
 
-        if (password.length < 8 || Buffer.byteLength(password) > 72) {
+        if (
+            password.length < 8 ||
+            Buffer.byteLength(password) > 72
+        ) {
             return res.status(400).json({
-                message: "Password must be at least 8 characters and at most 72 bytes."
+                message:
+                    "Password must be at least 8 characters and at most 72 bytes."
             });
         }
 
-        const existingUser = await findByEmail(normalizedEmail);
+        const shippingAddress = parseAddress(
+            body.shippingAddress
+        );
+
+        const billingAddress = parseAddress(
+            body.billingAddress
+        );
+
+        if (!shippingAddress || !billingAddress) {
+            return res.status(400).json({
+                message:
+                    "Enter complete shipping and billing addresses with a valid province and postal code."
+            });
+        }
+
+        if (!isValidPaymentMethod(paymentMethodId)) {
+            return res.status(400).json({
+                message:
+                    "Please select a valid payment method."
+            });
+        }
+
+        const existingUser = await findByEmail(
+            normalizedEmail
+        );
 
         if (existingUser) {
             return res.status(409).json({
-                message: "An account with this email already exists."
+                message:
+                    "An account with this email already exists."
             });
         }
 
-        const passwordHash = await bcrypt.hash(password, 12);
+        const passwordHash = await bcrypt.hash(
+            password,
+            12
+        );
 
         const user = await createUser({
             firstName: firstName.trim(),
             lastName: lastName.trim(),
             email: normalizedEmail,
-            passwordHash
+            passwordHash,
+            role: "customer",
+            shippingAddress,
+            billingAddress,
+            paymentMethodId
         });
 
         return res.status(201).json({
@@ -61,7 +188,8 @@ export const signup = async (req, res) => {
     } catch (error) {
         if (error.code === 11000) {
             return res.status(409).json({
-                message: "An account with this email already exists."
+                message:
+                    "An account with this email already exists."
             });
         }
 
@@ -73,34 +201,43 @@ export const signup = async (req, res) => {
     }
 };
 
-// Sign in an existing customer
+// Authenticate a customer or administrator.
 export const login = async (req, res) => {
     try {
-        const { email, password } = req.body;
+        const { email, password } = req.body ?? {};
 
-        if (![email, password].every(
-            value => typeof value === "string" && value.trim()
-        ) || Buffer.byteLength(password) > 72) {
+        if (
+            ![email, password].every(isNonBlankString) ||
+            Buffer.byteLength(password) > 72
+        ) {
             return res.status(400).json({
-                message: "Please enter a valid email and password."
+                message:
+                    "Please enter a valid email and password."
             });
         }
 
-        const normalizedEmail = email.trim().toLowerCase();
+        const normalizedEmail =
+            email.trim().toLowerCase();
 
-        const user = await findByEmailWithPassword(normalizedEmail);
+        const user = await findByEmailWithPassword(
+            normalizedEmail
+        );
 
-        if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+        if (
+            !user ||
+            !(await bcrypt.compare(
+                password,
+                user.passwordHash
+            ))
+        ) {
             return res.status(401).json({
                 message: "Invalid email or password."
             });
         }
 
-        const token = signToken(user);
-
         return res.status(200).json({
             message: "Login successful.",
-            token,
+            token: signToken(user),
             user: user.toPublic()
         });
 
@@ -113,48 +250,109 @@ export const login = async (req, res) => {
     }
 };
 
-// Retrieve the signed-in customer's information
+// Retrieve the authenticated user's account.
 export const getCurrentUser = (req, res) => {
-    return res.status(200).json(req.user.toPublic());
+    return res.status(200).json(
+        req.user.toPublic()
+    );
 };
 
-// Update the signed-in customer's information
+// Update the authenticated user's account.
 export const updateCurrentUser = async (req, res) => {
     try {
-        const { firstName, lastName, email } = req.body;
+        const body = req.body ?? {};
 
-        if (![firstName, lastName, email].every(
-            value => typeof value === "string" && value.trim()
-        )) {
+        const {
+            firstName,
+            lastName,
+            email
+        } = body;
+
+        if (
+            ![
+                firstName,
+                lastName,
+                email
+            ].every(isNonBlankString)
+        ) {
             return res.status(400).json({
-                message: "All fields are required."
+                message:
+                    "First name, last name, and email are required."
             });
         }
 
-        const normalizedEmail = email.trim().toLowerCase();
+        const normalizedEmail =
+            email.trim().toLowerCase();
 
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+        if (!isValidEmail(normalizedEmail)) {
             return res.status(400).json({
-                message: "Please enter a valid email address."
+                message:
+                    "Please enter a valid email address."
             });
         }
 
-        const existingUser = await findByEmail(normalizedEmail);
+        const fields = {
+            firstName: firstName.trim(),
+            lastName: lastName.trim(),
+            email: normalizedEmail
+        };
+
+        // Validate and update shipping and billing addresses.
+        for (const [key, label] of [
+            ["shippingAddress", "shipping"],
+            ["billingAddress", "billing"]
+        ]) {
+            if (body[key] === undefined) {
+                continue;
+            }
+
+            const address = parseAddress(body[key]);
+
+            if (!address) {
+                return res.status(400).json({
+                    message:
+                        `Enter a complete ${label} address with a valid province and postal code.`
+                });
+            }
+
+            fields[key] = address;
+        }
+
+        // Validate and update the saved payment method.
+        if (body.paymentMethodId !== undefined) {
+            if (
+                !isValidPaymentMethod(
+                    body.paymentMethodId
+                )
+            ) {
+                return res.status(400).json({
+                    message:
+                        "Please select a valid payment method."
+                });
+            }
+
+            fields.paymentMethodId =
+                body.paymentMethodId;
+        }
+
+        // Prevent duplicate email addresses.
+        const existingUser = await findByEmail(
+            normalizedEmail
+        );
 
         if (
             existingUser &&
-            existingUser._id.toString() !== req.user._id.toString()
+            !existingUser._id.equals(req.user._id)
         ) {
             return res.status(409).json({
                 message: "This email is already in use."
             });
         }
 
-        const updatedUser = await updateUser(req.user._id, {
-            firstName: firstName.trim(),
-            lastName: lastName.trim(),
-            email: normalizedEmail
-        });
+        const updatedUser = await updateUser(
+            req.user._id,
+            fields
+        );
 
         if (!updatedUser) {
             return res.status(404).json({

@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useCallback } from "react";
 import { Navigate } from "react-router-dom";
 import axios from "axios";
@@ -17,13 +16,136 @@ const emptyProduct = {
     bestseller: false
 };
 
+const emptyAddress = {
+    address: "",
+    city: "",
+    province: "",
+    postalCode: "",
+    phone: ""
+};
+
+const emptyFilters = {
+    customerId: "",
+    productId: "",
+    from: "",
+    to: ""
+};
+
+const provinces = [
+    "AB", "BC", "MB", "NB", "NL", "NS", "NT",
+    "NU", "ON", "PE", "QC", "SK", "YT"
+];
+
+const currency = new Intl.NumberFormat("en-CA", {
+    style: "currency",
+    currency: "CAD"
+});
+
+function money(cents) {
+    return currency.format(Number(cents ?? 0) / 100);
+}
+
+function formatDate(date) {
+    return date
+        ? new Date(date).toLocaleDateString("en-CA")
+        : "—";
+}
+
+function AddressFields({ title, address, onChange }) {
+    return (
+        <fieldset>
+            <legend>{title}</legend>
+
+            {[
+                ["address", "Street Address"],
+                ["city", "City"],
+                ["province", "Province"],
+                ["postalCode", "Postal Code"],
+                ["phone", "Phone Number"]
+            ].map(([field, label]) => (
+                <label key={field}>
+                    {label}
+
+                    {field === "province" ? (
+                        <select
+                            required
+                            value={address[field] ?? ""}
+                            onChange={e =>
+                                onChange({
+                                    ...address,
+                                    [field]: e.target.value
+                                })
+                            }
+                        >
+                            <option value="">Select province</option>
+
+                            {provinces.map(province => (
+                                <option key={province} value={province}>
+                                    {province}
+                                </option>
+                            ))}
+                        </select>
+                    ) : (
+                        <input
+                            required
+                            type={field === "phone" ? "tel" : "text"}
+                            value={address[field] ?? ""}
+                            onChange={e =>
+                                onChange({
+                                    ...address,
+                                    [field]: e.target.value
+                                })
+                            }
+                        />
+                    )}
+                </label>
+            ))}
+        </fieldset>
+    );
+}
+
+function AddressDisplay({ title, address }) {
+    return (
+        <div>
+            <h4>{title}</h4>
+
+            {address ? (
+                <>
+                    <p>{address.address}</p>
+
+                    <p>
+                        {address.city}, {address.province}{" "}
+                        {address.postalCode}
+                    </p>
+
+                    <p>{address.phone}</p>
+                </>
+            ) : (
+                <p>No address available.</p>
+            )}
+        </div>
+    );
+}
+
 function AdminDashboard() {
     const { user, loading, logout } = useAuth();
 
     const [activePage, setActivePage] = useState("Overview");
+
     const [stats, setStats] = useState({});
     const [products, setProducts] = useState([]);
     const [customers, setCustomers] = useState([]);
+    const [orders, setOrders] = useState([]);
+
+    const [selectedOrder, setSelectedOrder] = useState(null);
+
+    const [orderFilters, setOrderFilters] = useState(emptyFilters);
+    const [appliedFilters, setAppliedFilters] = useState(emptyFilters);
+    const [showSalesFilters, setShowSalesFilters] = useState(false);
+
+    const [orderLoading, setOrderLoading] = useState(false);
+    const [orderPage, setOrderPage] = useState(0);
+    const [hasMoreOrders, setHasMoreOrders] = useState(false);
 
     const [options, setOptions] = useState({
         categories: [],
@@ -32,6 +154,7 @@ function AdminDashboard() {
 
     const [newProduct, setNewProduct] = useState(emptyProduct);
     const [showProductForm, setShowProductForm] = useState(false);
+
     const [editingCustomer, setEditingCustomer] = useState(null);
 
     const [stockValues, setStockValues] = useState({});
@@ -42,7 +165,6 @@ function AdminDashboard() {
     const [message, setMessage] = useState("");
     const [busy, setBusy] = useState(false);
 
-    // Authentication headers
     const authHeaders = useCallback(() => ({
         headers: {
             Authorization:
@@ -50,8 +172,7 @@ function AdminDashboard() {
         }
     }), []);
 
-    // Handle API errors
-    const handleError = useCallback((err) => {
+    const handleError = useCallback(err => {
         if (
             err.response?.status === 401 ||
             err.response?.status === 403
@@ -66,7 +187,7 @@ function AdminDashboard() {
         );
     }, [logout]);
 
-    // Load data from MongoDB
+    // Load dashboard information.
     const loadData = useCallback(async () => {
         try {
             const config = authHeaders();
@@ -108,8 +229,59 @@ function AdminDashboard() {
         }
     }, [user, loading, loadData]);
 
-    // Switch between admin pages
-    const changePage = (page) => {
+    // Load sales history.
+    const loadOrders = useCallback(
+        async (filters = emptyFilters, page = 0) => {
+            setOrderLoading(true);
+            setError("");
+            setSelectedOrder(null);
+            setOrders([]);
+            setHasMoreOrders(false);
+
+            try {
+                const params = Object.fromEntries(
+                    Object.entries(filters).filter(
+                        ([, value]) => value !== ""
+                    )
+                );
+
+                const response = await axios.get(
+                    "/api/admin/orders",
+                    {
+                        ...authHeaders(),
+                        params: {
+                            ...params,
+                            skip: page * 25,
+                            limit: 25
+                        }
+                    }
+                );
+
+                const results = Array.isArray(response.data)
+                    ? response.data
+                    : response.data.orders ?? [];
+
+                setOrders(results);
+                setOrderPage(page);
+                setAppliedFilters({ ...filters });
+
+                setHasMoreOrders(
+                    typeof response.data.total === "number"
+                        ? (page + 1) * 25 < response.data.total
+                        : results.length === 25
+                );
+
+            } catch (err) {
+                handleError(err);
+            } finally {
+                setOrderLoading(false);
+            }
+        },
+        [authHeaders, handleError]
+    );
+
+    // Switch dashboard sections.
+    function changePage(page) {
         setActivePage(page);
         setSearch("");
         setError("");
@@ -118,17 +290,26 @@ function AdminDashboard() {
         setEditingCustomer(null);
         setShowProductForm(false);
         setNewProduct(emptyProduct);
-    };
+        setSelectedOrder(null);
+        setShowSalesFilters(false);
 
-    // Open add product form
-    const openProductForm = () => {
+        if (page === "Orders") {
+            setOrderFilters(emptyFilters);
+            setAppliedFilters(emptyFilters);
+            loadOrders(emptyFilters);
+        }
+    }
+
+    function openProductForm() {
         changePage("Products");
         setShowProductForm(true);
-    };
+    }
 
-    // Add a new product
-    const handleAddProduct = async (e) => {
+    // Add a new product.
+    async function handleAddProduct(e) {
         e.preventDefault();
+
+        if (busy) return;
 
         setBusy(true);
         setError("");
@@ -156,10 +337,12 @@ function AdminDashboard() {
         } finally {
             setBusy(false);
         }
-    };
+    }
 
-    // Update inventory quantity
-    const handleUpdateStock = async (id) => {
+    // Update product stock.
+    async function handleUpdateStock(id) {
+        if (busy) return;
+
         setError("");
         setMessage("");
 
@@ -192,29 +375,121 @@ function AdminDashboard() {
         } finally {
             setBusy(false);
         }
-    };
+    }
 
-    // Update customer information
-    const handleUpdateCustomer = async (e) => {
-        e.preventDefault();
-
-        setBusy(true);
+    // Open a customer account.
+    function openCustomer(customer) {
         setError("");
         setMessage("");
 
+        setEditingCustomer({
+            ...customer,
+
+            shippingAddress: {
+                ...emptyAddress,
+                ...customer.shippingAddress
+            },
+
+            billingAddress: {
+                ...emptyAddress,
+                ...customer.billingAddress
+            },
+
+            paymentMethodId:
+                customer.paymentMethodId ?? "demo_approved"
+        });
+    }
+
+    // Update customer information.
+    async function handleUpdateCustomer(e) {
+        e.preventDefault();
+
+        if (busy || !editingCustomer) return;
+
+        setError("");
+        setMessage("");
+
+        const postalCodePattern = /^[A-Z]\d[A-Z] ?\d[A-Z]\d$/i;
+
+        const cleanAddress = address => {
+            const cleaned = Object.fromEntries(
+                Object.keys(emptyAddress).map(key => [
+                    key,
+                    String(address[key] ?? "").trim()
+                ])
+            );
+
+            cleaned.province = cleaned.province.toUpperCase();
+
+            const postal = cleaned.postalCode
+                .replace(/\s/g, "")
+                .toUpperCase();
+
+            cleaned.postalCode =
+                `${postal.slice(0, 3)} ${postal.slice(3)}`.trim();
+
+            return cleaned;
+        };
+
+        const shippingAddress = cleanAddress(
+            editingCustomer.shippingAddress
+        );
+
+        const billingAddress = cleanAddress(
+            editingCustomer.billingAddress
+        );
+
+        for (const address of [shippingAddress, billingAddress]) {
+            if (
+                Object.values(address).some(value => value === "") ||
+                !provinces.includes(address.province) ||
+                !postalCodePattern.test(address.postalCode)
+            ) {
+                setError(
+                    "Please enter valid shipping and billing addresses."
+                );
+                return;
+            }
+        }
+
+        setBusy(true);
+
         try {
-            await axios.patch(
+            const response = await axios.patch(
                 `/api/admin/customers/${editingCustomer._id}`,
                 {
-                    firstName: editingCustomer.firstName,
-                    lastName: editingCustomer.lastName,
-                    email: editingCustomer.email
+                    firstName: editingCustomer.firstName.trim(),
+                    lastName: editingCustomer.lastName.trim(),
+                    email: editingCustomer.email.trim().toLowerCase(),
+                    shippingAddress,
+                    billingAddress,
+                    paymentMethodId: editingCustomer.paymentMethodId
                 },
                 authHeaders()
             );
 
-            setEditingCustomer(null);
-            setMessage("Customer updated successfully.");
+            const updated = response.data;
+
+            const addressesSaved = [
+                ["shippingAddress", shippingAddress],
+                ["billingAddress", billingAddress]
+            ].every(([key, address]) =>
+                Object.keys(emptyAddress).every(
+                    field => updated[key]?.[field] === address[field]
+                )
+            );
+
+            if (
+                !addressesSaved ||
+                updated.paymentMethodId !== editingCustomer.paymentMethodId
+            ) {
+                setError(
+                    "Some account information was not saved. Check the backend customer update implementation."
+                );
+            } else {
+                setEditingCustomer(null);
+                setMessage("Customer updated successfully.");
+            }
 
             await loadData();
 
@@ -223,9 +498,71 @@ function AdminDashboard() {
         } finally {
             setBusy(false);
         }
-    };
+    }
 
-    // Protect admin route
+    // View a customer's purchase history.
+    function viewCustomerOrders(customerId) {
+        const filters = {
+            ...emptyFilters,
+            customerId
+        };
+
+        setActivePage("Orders");
+        setEditingCustomer(null);
+        setOrderFilters(filters);
+        setShowSalesFilters(false);
+        setMessage("");
+
+        loadOrders(filters);
+    }
+
+    // Apply sales filters.
+    function handleFilterOrders(e) {
+        e.preventDefault();
+
+        if (
+            orderFilters.from &&
+            orderFilters.to &&
+            orderFilters.from > orderFilters.to
+        ) {
+            setError(
+                "The end date must not be before the start date."
+            );
+            return;
+        }
+
+        loadOrders(orderFilters);
+    }
+
+    function clearSalesFilters() {
+        setOrderFilters(emptyFilters);
+        loadOrders(emptyFilters);
+    }
+
+    // Retrieve individual order details.
+    async function viewOrderDetails(orderNumber) {
+        setError("");
+        setBusy(true);
+        setSelectedOrder(null);
+
+        try {
+            const response = await axios.get(
+                `/api/admin/orders/${encodeURIComponent(orderNumber)}`,
+                authHeaders()
+            );
+
+            setSelectedOrder(
+                response.data.order ?? response.data
+            );
+
+        } catch (err) {
+            handleError(err);
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    // Protect administrator access.
     if (loading) {
         return <p>Loading dashboard...</p>;
     }
@@ -238,7 +575,7 @@ function AdminDashboard() {
         return <Navigate to="/" replace />;
     }
 
-    // Inventory statistics
+    // Inventory statistics.
     const totalUnits = products.reduce(
         (total, product) => total + Number(product.quantity),
         0
@@ -256,7 +593,13 @@ function AdminDashboard() {
         product => product.quantity === 0
     ).length;
 
-    // Search products
+    // Include both low-stock and out-of-stock products.
+    const stockAlertProducts = products
+        .filter(product => product.quantity < 10)
+        .sort((a, b) => a.quantity - b.quantity);
+
+    const stockAlertCount = stockAlertProducts.length;
+
     const filteredProducts = products.filter(product =>
         `${product.name} ${product.brandId?.name || ""} ${
             product.categoryId?.name || ""
@@ -265,8 +608,11 @@ function AdminDashboard() {
             .includes(search.toLowerCase())
     );
 
-    // Filter inventory
     const filteredInventory = filteredProducts.filter(product => {
+        if (stockFilter === "stock-alerts") {
+            return product.quantity < 10;
+        }
+
         if (stockFilter === "in-stock") {
             return product.quantity >= 10;
         }
@@ -282,15 +628,16 @@ function AdminDashboard() {
         return true;
     });
 
-    // Search customers
     const filteredCustomers = customers.filter(customer =>
         `${customer.firstName} ${customer.lastName} ${customer.email}`
             .toLowerCase()
             .includes(search.toLowerCase())
     );
 
-    // Determine stock status
-    const getStockStatus = (quantity) => {
+    const activeFilterCount = Object.values(appliedFilters)
+        .filter(value => value !== "").length;
+
+    function getStockStatus(quantity) {
         if (quantity === 0) {
             return {
                 label: "Out of stock",
@@ -309,15 +656,15 @@ function AdminDashboard() {
             label: "In stock",
             className: "admin-in-stock"
         };
-    };
+    }
 
     const pageDescriptions = {
         Overview: "A little insight. A lot of growth.",
         Products: "Manage your GLORIOSA product catalogue.",
         Inventory: "Monitor stock levels and manage availability.",
         Customers: "View and manage customer accounts.",
-        Orders: "View and manage customer orders.",
-        Discounts: "Manage promotions and discount codes.",
+        Orders: "View sales history and customer orders.",
+        Discounts: "Manage promotions and discount codes."
     };
 
     return (
@@ -330,7 +677,6 @@ function AdminDashboard() {
 
             <div className="admin-main">
 
-                {/* HEADER */}
                 <header className="admin-header">
                     <span>Admin / {activePage}</span>
 
@@ -342,7 +688,6 @@ function AdminDashboard() {
 
                 <main className="admin-content">
 
-                    {/* PAGE HEADING */}
                     <div className="admin-page-heading">
                         <div>
                             <h1>
@@ -355,7 +700,7 @@ function AdminDashboard() {
                         </div>
 
                         {(activePage === "Overview" ||
-                          activePage === "Products") && (
+                            activePage === "Products") && (
                             <button
                                 className="admin-primary"
                                 onClick={openProductForm}
@@ -374,7 +719,6 @@ function AdminDashboard() {
                         )}
                     </div>
 
-                    {/* FEEDBACK */}
                     {error && (
                         <p className="admin-error" role="alert">
                             {error}
@@ -387,9 +731,7 @@ function AdminDashboard() {
                         </p>
                     )}
 
-                    {/* ========================= */}
-                    {/* OVERVIEW                  */}
-                    {/* ========================= */}
+                    {/* OVERVIEW */}
 
                     {activePage === "Overview" && (
                         <>
@@ -397,21 +739,22 @@ function AdminDashboard() {
 
                                 <div className="admin-stat-card">
                                     <span>Total sales</span>
-                                    <h2>—</h2>
+
+                                    <h2>
+                                        {stats.totalSalesCents === undefined
+                                            ? "—"
+                                            : money(stats.totalSalesCents)}
+                                    </h2>
                                 </div>
 
                                 <div className="admin-stat-card">
                                     <span>Orders</span>
-                                    <h2>—</h2>
+                                    <h2>{stats.orders ?? "—"}</h2>
                                 </div>
 
                                 <div className="admin-stat-card">
-                                    <span>Low-stock products</span>
-                                    <h2>
-                                        {stats.lowStock === undefined
-                                            ? "—"
-                                            : lowStockCount}
-                                    </h2>
+                                    <span>Stock alerts</span>
+                                    <h2>{stockAlertCount}</h2>
                                 </div>
 
                                 <div className="admin-stat-card">
@@ -426,20 +769,28 @@ function AdminDashboard() {
                                 <section className="admin-panel">
                                     <h3>Sales performance</h3>
 
-                                    <div className="admin-empty">
-                                        Sales analytics will be available
-                                        after checkout is implemented.
-                                    </div>
+                                    <p>
+                                        View customer orders and sales history.
+                                    </p>
+
+                                    <button
+                                        className="admin-primary"
+                                        onClick={() => changePage("Orders")}
+                                    >
+                                        View Sales History
+                                    </button>
                                 </section>
 
                                 <section className="admin-panel">
-                                    <h3>Low-stock products</h3>
 
-                                    {products
-                                        .filter(
-                                            p => p.quantity > 0 &&
-                                                 p.quantity < 10
-                                        )
+                                    <h3>Stock Alerts</h3>
+
+                                    <p>
+                                        {outOfStockCount} out of stock ·{" "}
+                                        {lowStockCount} low stock
+                                    </p>
+
+                                    {stockAlertProducts
                                         .slice(0, 5)
                                         .map(product => (
                                             <div
@@ -448,15 +799,23 @@ function AdminDashboard() {
                                             >
                                                 <span>{product.name}</span>
 
-                                                <strong>
-                                                    {product.quantity} left
+                                                <strong
+                                                    className={
+                                                        product.quantity === 0
+                                                            ? "admin-out-of-stock"
+                                                            : "admin-low-stock"
+                                                    }
+                                                >
+                                                    {product.quantity === 0
+                                                        ? "Out of stock"
+                                                        : `${product.quantity} left`}
                                                 </strong>
                                             </div>
                                         ))}
 
-                                    {lowStockCount === 0 && (
+                                    {stockAlertCount === 0 && (
                                         <p className="admin-empty">
-                                            No low-stock products.
+                                            All products have sufficient stock.
                                         </p>
                                     )}
 
@@ -464,34 +823,38 @@ function AdminDashboard() {
                                         className="admin-text-button"
                                         onClick={() => {
                                             changePage("Inventory");
-                                            setStockFilter("low-stock");
+                                            setStockFilter("stock-alerts");
                                         }}
                                     >
                                         Manage inventory →
                                     </button>
+
                                 </section>
 
                             </div>
 
                             <section className="admin-panel">
-                                <h3>Recent orders</h3>
+                                <h3>Customer Accounts</h3>
 
-                                <div className="admin-empty">
-                                    Order history is pending checkout
-                                    integration.
-                                </div>
+                                <p>
+                                    View customer information, payment
+                                    methods and purchase history.
+                                </p>
+
+                                <button
+                                    className="admin-secondary"
+                                    onClick={() => changePage("Customers")}
+                                >
+                                    Manage Customers
+                                </button>
                             </section>
                         </>
                     )}
 
-                    {/* ========================= */}
-                    {/* PRODUCTS                  */}
-                    {/* ========================= */}
+                    {/* PRODUCTS */}
 
                     {activePage === "Products" && (
                         <>
-
-                            {/* ADD PRODUCT FORM */}
                             {showProductForm && (
                                 <section className="admin-panel">
 
@@ -501,7 +864,6 @@ function AdminDashboard() {
                                         className="admin-form"
                                         onSubmit={handleAddProduct}
                                     >
-
                                         {[
                                             ["name", "Product name", "text"],
                                             ["price", "Price ($)", "number"],
@@ -624,15 +986,12 @@ function AdminDashboard() {
                                         </label>
 
                                         <div className="admin-form-actions">
-
                                             <button
                                                 className="admin-primary"
                                                 type="submit"
                                                 disabled={busy}
                                             >
-                                                {busy
-                                                    ? "Saving..."
-                                                    : "Save Product"}
+                                                {busy ? "Saving..." : "Save Product"}
                                             </button>
 
                                             <button
@@ -645,27 +1004,22 @@ function AdminDashboard() {
                                             >
                                                 Cancel
                                             </button>
-
                                         </div>
                                     </form>
+
                                 </section>
                             )}
 
-                            {/* PRODUCT CATALOGUE */}
                             <section className="admin-panel">
 
                                 <div className="admin-panel-heading">
-                                    <h3>
-                                        All products ({products.length})
-                                    </h3>
+                                    <h3>All products ({products.length})</h3>
 
                                     <input
                                         className="admin-search"
                                         placeholder="Search products..."
                                         value={search}
-                                        onChange={e =>
-                                            setSearch(e.target.value)
-                                        }
+                                        onChange={e => setSearch(e.target.value)}
                                     />
                                 </div>
 
@@ -724,6 +1078,7 @@ function AdminDashboard() {
                                                 </tr>
                                             ))}
                                         </tbody>
+
                                     </table>
 
                                     {filteredProducts.length === 0 && (
@@ -731,161 +1086,80 @@ function AdminDashboard() {
                                             No products found.
                                         </p>
                                     )}
-
                                 </div>
+
                             </section>
                         </>
                     )}
 
-                    {/* ========================= */}
-                    {/* INVENTORY                 */}
-                    {/* ========================= */}
+                    {/* INVENTORY */}
 
                     {activePage === "Inventory" && (
                         <>
-
-                            {/* INVENTORY STATISTICS */}
-                            <div className="admin-inventory-grid">
+                            <div className="admin-stat-grid">
 
                                 <div className="admin-stat-card">
                                     <span>Total units</span>
                                     <h2>{totalUnits}</h2>
-                                    <small>Across all products</small>
                                 </div>
 
                                 <div className="admin-stat-card">
                                     <span>In stock</span>
-                                    <h2 className="inventory-green">
-                                        {inStockCount}
-                                    </h2>
-                                    <small>10 or more units</small>
+                                    <h2>{inStockCount}</h2>
                                 </div>
 
                                 <div className="admin-stat-card">
                                     <span>Low stock</span>
-                                    <h2 className="inventory-orange">
-                                        {lowStockCount}
-                                    </h2>
-                                    <small>1–9 units remaining</small>
+                                    <h2>{lowStockCount}</h2>
                                 </div>
 
                                 <div className="admin-stat-card">
                                     <span>Out of stock</span>
-                                    <h2 className="inventory-red">
-                                        {outOfStockCount}
-                                    </h2>
-                                    <small>Requires restocking</small>
+                                    <h2>{outOfStockCount}</h2>
                                 </div>
 
                             </div>
 
-                            {/* STOCK OVERVIEW */}
-                            <section className="admin-panel">
-
-                                <h3>Stock availability</h3>
-
-                                <div className="admin-stock-bar">
-
-                                    <div
-                                        className="stock-bar-green"
-                                        style={{
-                                            width: `${
-                                                products.length
-                                                    ? inStockCount /
-                                                      products.length * 100
-                                                    : 0
-                                            }%`
-                                        }}
-                                    />
-
-                                    <div
-                                        className="stock-bar-orange"
-                                        style={{
-                                            width: `${
-                                                products.length
-                                                    ? lowStockCount /
-                                                      products.length * 100
-                                                    : 0
-                                            }%`
-                                        }}
-                                    />
-
-                                    <div
-                                        className="stock-bar-red"
-                                        style={{
-                                            width: `${
-                                                products.length
-                                                    ? outOfStockCount /
-                                                      products.length * 100
-                                                    : 0
-                                            }%`
-                                        }}
-                                    />
-
-                                </div>
-
-                                <div className="admin-stock-legend">
-
-                                    <span>
-                                        <i className="legend-green" />
-                                        In stock ({inStockCount})
-                                    </span>
-
-                                    <span>
-                                        <i className="legend-orange" />
-                                        Low stock ({lowStockCount})
-                                    </span>
-
-                                    <span>
-                                        <i className="legend-red" />
-                                        Out of stock ({outOfStockCount})
-                                    </span>
-
-                                </div>
-                            </section>
-
-                            {/* INVENTORY TABLE */}
                             <section className="admin-panel">
 
                                 <div className="admin-panel-heading">
-                                    <h3>Manage inventory</h3>
 
-                                    <div className="admin-inventory-filters">
+                                    <h3>Inventory Management</h3>
 
-                                        <input
-                                            className="admin-search"
-                                            placeholder="Search inventory..."
-                                            value={search}
-                                            onChange={e =>
-                                                setSearch(e.target.value)
-                                            }
-                                        />
+                                    <input
+                                        className="admin-search"
+                                        placeholder="Search inventory..."
+                                        value={search}
+                                        onChange={e => setSearch(e.target.value)}
+                                    />
 
-                                        <select
-                                            className="admin-filter"
-                                            value={stockFilter}
-                                            onChange={e =>
-                                                setStockFilter(e.target.value)
-                                            }
-                                        >
-                                            <option value="all">
-                                                All products
-                                            </option>
+                                    <select
+                                        value={stockFilter}
+                                        onChange={e =>
+                                            setStockFilter(e.target.value)
+                                        }
+                                    >
+                                        <option value="all">
+                                            All products
+                                        </option>
 
-                                            <option value="in-stock">
-                                                In stock
-                                            </option>
+                                        <option value="stock-alerts">
+                                            Stock alerts
+                                        </option>
 
-                                            <option value="low-stock">
-                                                Low stock
-                                            </option>
+                                        <option value="in-stock">
+                                            In stock
+                                        </option>
 
-                                            <option value="out-of-stock">
-                                                Out of stock
-                                            </option>
-                                        </select>
+                                        <option value="low-stock">
+                                            Low stock
+                                        </option>
 
-                                    </div>
+                                        <option value="out-of-stock">
+                                            Out of stock
+                                        </option>
+                                    </select>
+
                                 </div>
 
                                 <div className="admin-table-wrapper">
@@ -895,16 +1169,15 @@ function AdminDashboard() {
                                         <thead>
                                             <tr>
                                                 <th>Product</th>
-                                                <th>Current stock</th>
+                                                <th>Current Stock</th>
                                                 <th>Status</th>
-                                                <th>New quantity</th>
+                                                <th>New Quantity</th>
                                                 <th>Action</th>
                                             </tr>
                                         </thead>
 
                                         <tbody>
                                             {filteredInventory.map(product => {
-
                                                 const status = getStockStatus(
                                                     product.quantity
                                                 );
@@ -924,29 +1197,26 @@ function AdminDashboard() {
                                                         </td>
 
                                                         <td>
-                                                            <strong>
-                                                                {product.quantity}
-                                                            </strong>
-                                                            {" "}units
+                                                            {product.quantity}
                                                         </td>
 
                                                         <td>
-                                                            <span
-                                                                className={status.className}
-                                                            >
+                                                            <span className={status.className}>
                                                                 {status.label}
                                                             </span>
                                                         </td>
 
                                                         <td>
                                                             <input
-                                                                className="admin-stock-input"
                                                                 type="number"
                                                                 min="0"
                                                                 step="1"
-                                                                aria-label={`New quantity for ${product.name}`}
+                                                                aria-label={
+                                                                    `Stock for ${product.name}`
+                                                                }
                                                                 value={
-                                                                    stockValues[product._id] ?? ""
+                                                                    stockValues[product._id] ??
+                                                                    product.quantity
                                                                 }
                                                                 onChange={e =>
                                                                     setStockValues({
@@ -960,17 +1230,13 @@ function AdminDashboard() {
 
                                                         <td>
                                                             <button
-                                                                className="admin-secondary"
-                                                                disabled={
-                                                                    busy ||
-                                                                    Number(stockValues[product._id]) ===
-                                                                    product.quantity
-                                                                }
+                                                                className="admin-primary"
+                                                                disabled={busy}
                                                                 onClick={() =>
                                                                     handleUpdateStock(product._id)
                                                                 }
                                                             >
-                                                                Update Stock
+                                                                Update
                                                             </button>
                                                         </td>
 
@@ -983,35 +1249,32 @@ function AdminDashboard() {
 
                                     {filteredInventory.length === 0 && (
                                         <p className="admin-empty">
-                                            No matching products found.
+                                            No matching inventory.
                                         </p>
                                     )}
 
                                 </div>
+
                             </section>
                         </>
                     )}
 
-                    {/* ========================= */}
-                    {/* CUSTOMERS                 */}
-                    {/* ========================= */}
+                    {/* CUSTOMERS */}
 
                     {activePage === "Customers" && (
                         <>
-
                             {editingCustomer && (
                                 <section className="admin-panel">
 
-                                    <h3>Edit customer</h3>
+                                    <h3>Edit Customer Account</h3>
 
                                     <form
                                         className="admin-form"
                                         onSubmit={handleUpdateCustomer}
                                     >
-
                                         {[
-                                            ["firstName", "First name"],
-                                            ["lastName", "Last name"],
+                                            ["firstName", "First Name"],
+                                            ["lastName", "Last Name"],
                                             ["email", "Email"]
                                         ].map(([field, label]) => (
                                             <label key={field}>
@@ -1024,7 +1287,7 @@ function AdminDashboard() {
                                                             ? "email"
                                                             : "text"
                                                     }
-                                                    value={editingCustomer[field]}
+                                                    value={editingCustomer[field] ?? ""}
                                                     onChange={e =>
                                                         setEditingCustomer({
                                                             ...editingCustomer,
@@ -1035,6 +1298,50 @@ function AdminDashboard() {
                                             </label>
                                         ))}
 
+                                        <AddressFields
+                                            title="Shipping Address"
+                                            address={editingCustomer.shippingAddress}
+                                            onChange={address =>
+                                                setEditingCustomer({
+                                                    ...editingCustomer,
+                                                    shippingAddress: address
+                                                })
+                                            }
+                                        />
+
+                                        <AddressFields
+                                            title="Billing Address"
+                                            address={editingCustomer.billingAddress}
+                                            onChange={address =>
+                                                setEditingCustomer({
+                                                    ...editingCustomer,
+                                                    billingAddress: address
+                                                })
+                                            }
+                                        />
+
+                                        <label>
+                                            Saved Credit Card
+
+                                            <select
+                                                value={editingCustomer.paymentMethodId}
+                                                onChange={e =>
+                                                    setEditingCustomer({
+                                                        ...editingCustomer,
+                                                        paymentMethodId: e.target.value
+                                                    })
+                                                }
+                                            >
+                                                <option value="demo_approved">
+                                                    Test Card ending in 4242
+                                                </option>
+
+                                                <option value="demo_declined">
+                                                    Test Card — Authorization Declined
+                                                </option>
+                                            </select>
+                                        </label>
+
                                         <div className="admin-form-actions">
 
                                             <button
@@ -1042,38 +1349,43 @@ function AdminDashboard() {
                                                 type="submit"
                                                 disabled={busy}
                                             >
-                                                Save Changes
+                                                {busy ? "Saving..." : "Save Changes"}
+                                            </button>
+
+                                            <button
+                                                className="admin-secondary"
+                                                type="button"
+                                                onClick={() => setEditingCustomer(null)}
+                                            >
+                                                Cancel
                                             </button>
 
                                             <button
                                                 className="admin-secondary"
                                                 type="button"
                                                 onClick={() =>
-                                                    setEditingCustomer(null)
+                                                    viewCustomerOrders(editingCustomer._id)
                                                 }
                                             >
-                                                Cancel
+                                                View Purchase History
                                             </button>
 
                                         </div>
                                     </form>
+
                                 </section>
                             )}
 
                             <section className="admin-panel">
 
                                 <div className="admin-panel-heading">
-                                    <h3>
-                                        Customer accounts ({customers.length})
-                                    </h3>
+                                    <h3>Customers ({customers.length})</h3>
 
                                     <input
                                         className="admin-search"
                                         placeholder="Search customers..."
                                         value={search}
-                                        onChange={e =>
-                                            setSearch(e.target.value)
-                                        }
+                                        onChange={e => setSearch(e.target.value)}
                                     />
                                 </div>
 
@@ -1086,7 +1398,7 @@ function AdminDashboard() {
                                                 <th>Name</th>
                                                 <th>Email</th>
                                                 <th>Joined</th>
-                                                <th>Action</th>
+                                                <th>Actions</th>
                                             </tr>
                                         </thead>
 
@@ -1102,23 +1414,28 @@ function AdminDashboard() {
                                                     <td>{customer.email}</td>
 
                                                     <td>
-                                                        {customer.createdAt
-                                                            ? new Date(
-                                                                customer.createdAt
-                                                              ).toLocaleDateString()
-                                                            : "—"}
+                                                        {formatDate(customer.createdAt)}
                                                     </td>
 
                                                     <td>
                                                         <button
                                                             className="admin-secondary"
                                                             onClick={() =>
-                                                                setEditingCustomer({
-                                                                    ...customer
-                                                                })
+                                                                openCustomer(customer)
                                                             }
                                                         >
                                                             Edit
+                                                        </button>
+
+                                                        {" "}
+
+                                                        <button
+                                                            className="admin-secondary"
+                                                            onClick={() =>
+                                                                viewCustomerOrders(customer._id)
+                                                            }
+                                                        >
+                                                            Purchase History
                                                         </button>
                                                     </td>
 
@@ -1135,45 +1452,467 @@ function AdminDashboard() {
                                     )}
 
                                 </div>
+
                             </section>
                         </>
                     )}
 
-                    {/* ========================= */}
-                    {/* ORDERS                    */}
-                    {/* ========================= */}
+                    {/* ORDERS AND SALES HISTORY */}
 
                     {activePage === "Orders" && (
-                        <section className="admin-panel">
+                        <>
+                            <section className="admin-panel">
 
-                            <h3>Order history</h3>
+                                <div className="admin-panel-heading">
 
-                            <div className="admin-empty">
-                                Orders will appear here once checkout
-                                is implemented.
-                            </div>
+                                    <h3>Sales History</h3>
 
-                        </section>
+                                    <button
+                                        type="button"
+                                        className="admin-secondary"
+                                        aria-expanded={showSalesFilters}
+                                        onClick={() =>
+                                            setShowSalesFilters(previous => !previous)
+                                        }
+                                    >
+                                        {showSalesFilters
+                                            ? "Hide Filters"
+                                            : activeFilterCount > 0
+                                                ? `Show Filters (${activeFilterCount})`
+                                                : "Show Filters"}
+                                    </button>
+
+                                </div>
+
+                                {showSalesFilters && (
+                                    <form
+                                        className="admin-form"
+                                        onSubmit={handleFilterOrders}
+                                    >
+                                        <label>
+                                            Customer
+
+                                            <select
+                                                value={orderFilters.customerId}
+                                                onChange={e =>
+                                                    setOrderFilters({
+                                                        ...orderFilters,
+                                                        customerId: e.target.value
+                                                    })
+                                                }
+                                            >
+                                                <option value="">
+                                                    All customers
+                                                </option>
+
+                                                {customers.map(customer => (
+                                                    <option
+                                                        key={customer._id}
+                                                        value={customer._id}
+                                                    >
+                                                        {customer.firstName}{" "}
+                                                        {customer.lastName}
+                                                        {" — "}
+                                                        {customer.email}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </label>
+
+                                        <label>
+                                            Product
+
+                                            <select
+                                                value={orderFilters.productId}
+                                                onChange={e =>
+                                                    setOrderFilters({
+                                                        ...orderFilters,
+                                                        productId: e.target.value
+                                                    })
+                                                }
+                                            >
+                                                <option value="">
+                                                    All products
+                                                </option>
+
+                                                {products.map(product => (
+                                                    <option
+                                                        key={product._id}
+                                                        value={product._id}
+                                                    >
+                                                        {product.name}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </label>
+
+                                        <label>
+                                            Start Date
+
+                                            <input
+                                                type="date"
+                                                value={orderFilters.from}
+                                                onChange={e =>
+                                                    setOrderFilters({
+                                                        ...orderFilters,
+                                                        from: e.target.value
+                                                    })
+                                                }
+                                            />
+                                        </label>
+
+                                        <label>
+                                            End Date
+
+                                            <input
+                                                type="date"
+                                                min={orderFilters.from || undefined}
+                                                value={orderFilters.to}
+                                                onChange={e =>
+                                                    setOrderFilters({
+                                                        ...orderFilters,
+                                                        to: e.target.value
+                                                    })
+                                                }
+                                            />
+                                        </label>
+
+                                        <div className="admin-form-actions">
+
+                                            <button
+                                                className="admin-primary"
+                                                type="submit"
+                                                disabled={orderLoading || busy}
+                                            >
+                                                Apply Filters
+                                            </button>
+
+                                            <button
+                                                className="admin-secondary"
+                                                type="button"
+                                                disabled={orderLoading || busy}
+                                                onClick={clearSalesFilters}
+                                            >
+                                                Clear Filters
+                                            </button>
+
+                                        </div>
+                                    </form>
+                                )}
+
+                                {activeFilterCount > 0 && (
+                                    <div className="admin-form-actions">
+
+                                        <span>
+                                            {activeFilterCount} active{" "}
+                                            {activeFilterCount === 1
+                                                ? "filter"
+                                                : "filters"}
+                                        </span>
+
+                                        <button
+                                            className="admin-text-button"
+                                            disabled={orderLoading || busy}
+                                            onClick={clearSalesFilters}
+                                        >
+                                            Clear Filters
+                                        </button>
+
+                                    </div>
+                                )}
+
+                                {orderLoading ? (
+                                    <p>Loading orders...</p>
+                                ) : (
+                                    <>
+                                        <p>
+                                            Orders on this page: {orders.length}
+                                        </p>
+
+                                        <p>
+                                            Order total on this page:{" "}
+
+                                            <strong>
+                                                {money(
+                                                    orders.reduce(
+                                                        (sum, order) =>
+                                                            sum +
+                                                            Number(
+                                                                order.totals?.totalCents ?? 0
+                                                            ),
+                                                        0
+                                                    )
+                                                )}
+                                            </strong>
+                                        </p>
+
+                                        <div className="admin-table-wrapper">
+
+                                            <table className="admin-table">
+
+                                                <thead>
+                                                    <tr>
+                                                        <th>Order Number</th>
+                                                        <th>Customer</th>
+                                                        <th>Date</th>
+                                                        <th>Status</th>
+                                                        <th>Total</th>
+                                                        <th>Action</th>
+                                                    </tr>
+                                                </thead>
+
+                                                <tbody>
+                                                    {orders.map(order => (
+                                                        <tr key={order.orderNumber}>
+
+                                                            <td>
+                                                                {order.orderNumber}
+                                                            </td>
+
+                                                            <td>
+                                                                {order.customer?.firstName}{" "}
+                                                                {order.customer?.lastName}
+
+                                                                <br />
+
+                                                                <small>
+                                                                    {order.customer?.email}
+                                                                </small>
+                                                            </td>
+
+                                                            <td>
+                                                                {formatDate(order.createdAt)}
+                                                            </td>
+
+                                                            <td>{order.status}</td>
+
+                                                            <td>
+                                                                {money(
+                                                                    order.totals?.totalCents
+                                                                )}
+                                                            </td>
+
+                                                            <td>
+                                                                <button
+                                                                    className="admin-secondary"
+                                                                    disabled={busy}
+                                                                    onClick={() =>
+                                                                        viewOrderDetails(
+                                                                            order.orderNumber
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    View Details
+                                                                </button>
+                                                            </td>
+
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+
+                                            </table>
+
+                                            {orders.length === 0 && (
+                                                <p className="admin-empty">
+                                                    {error
+                                                        ? "Unable to display orders."
+                                                        : "No matching orders found."}
+                                                </p>
+                                            )}
+
+                                        </div>
+
+                                        {(orderPage > 0 || hasMoreOrders) && (
+                                            <div className="admin-form-actions">
+
+                                                <button
+                                                    className="admin-secondary"
+                                                    disabled={orderPage === 0 || busy}
+                                                    onClick={() =>
+                                                        loadOrders(
+                                                            appliedFilters,
+                                                            orderPage - 1
+                                                        )
+                                                    }
+                                                >
+                                                    Previous
+                                                </button>
+
+                                                <span>
+                                                    Page {orderPage + 1}
+                                                </span>
+
+                                                <button
+                                                    className="admin-secondary"
+                                                    disabled={!hasMoreOrders || busy}
+                                                    onClick={() =>
+                                                        loadOrders(
+                                                            appliedFilters,
+                                                            orderPage + 1
+                                                        )
+                                                    }
+                                                >
+                                                    Next
+                                                </button>
+
+                                            </div>
+                                        )}
+                                    </>
+                                )}
+
+                            </section>
+
+                            {/* INDIVIDUAL ORDER DETAILS */}
+
+                            {selectedOrder && (
+                                <section className="admin-panel">
+
+                                    <div className="admin-panel-heading">
+
+                                        <h3>
+                                            Order {selectedOrder.orderNumber}
+                                        </h3>
+
+                                        <button
+                                            className="admin-secondary"
+                                            onClick={() => setSelectedOrder(null)}
+                                        >
+                                            Close Details
+                                        </button>
+
+                                    </div>
+
+                                    <p>
+                                        <strong>Customer:</strong>{" "}
+                                        {selectedOrder.customer?.firstName}{" "}
+                                        {selectedOrder.customer?.lastName}
+                                    </p>
+
+                                    <p>
+                                        <strong>Email:</strong>{" "}
+                                        {selectedOrder.customer?.email}
+                                    </p>
+
+                                    <p>
+                                        <strong>Order Date:</strong>{" "}
+                                        {formatDate(selectedOrder.createdAt)}
+                                    </p>
+
+                                    <p>
+                                        <strong>Status:</strong>{" "}
+                                        {selectedOrder.status}
+                                    </p>
+
+                                    <AddressDisplay
+                                        title="Shipping Address"
+                                        address={selectedOrder.shippingAddress}
+                                    />
+
+                                    <AddressDisplay
+                                        title="Billing Address"
+                                        address={selectedOrder.billingAddress}
+                                    />
+
+                                    <h3>Purchased Products</h3>
+
+                                    <div className="admin-table-wrapper">
+
+                                        <table className="admin-table">
+
+                                            <thead>
+                                                <tr>
+                                                    <th>Product</th>
+                                                    <th>Quantity</th>
+                                                    <th>Unit Price</th>
+                                                    <th>Total</th>
+                                                </tr>
+                                            </thead>
+
+                                            <tbody>
+                                                {(selectedOrder.items ?? []).map(item => (
+                                                    <tr key={item.productId}>
+
+                                                        <td>
+                                                            <div className="admin-product-cell">
+
+                                                                {item.imageUrl && (
+                                                                    <img
+                                                                        src={item.imageUrl}
+                                                                        alt={item.name}
+                                                                    />
+                                                                )}
+
+                                                                {item.name}
+
+                                                            </div>
+                                                        </td>
+
+                                                        <td>{item.quantity}</td>
+
+                                                        <td>
+                                                            {money(item.unitPriceCents)}
+                                                        </td>
+
+                                                        <td>
+                                                            {money(
+                                                                item.unitPriceCents *
+                                                                item.quantity
+                                                            )}
+                                                        </td>
+
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+
+                                        </table>
+
+                                    </div>
+
+                                    <h3>Order Totals</h3>
+
+                                    <p>
+                                        Subtotal:{" "}
+                                        {money(selectedOrder.totals?.subtotalCents)}
+                                    </p>
+
+                                    <p>
+                                        Tax:{" "}
+                                        {money(selectedOrder.totals?.taxCents)}
+                                    </p>
+
+                                    <p>
+                                        Shipping:{" "}
+                                        {money(selectedOrder.totals?.shippingCents)}
+                                    </p>
+
+                                    <p>
+                                        <strong>
+                                            Total:{" "}
+                                            {money(selectedOrder.totals?.totalCents)}
+                                        </strong>
+                                    </p>
+
+                                </section>
+                            )}
+                        </>
                     )}
 
-                    {/* ========================= */}
-                    {/* DISCOUNTS                 */}
-                    {/* ========================= */}
+                    {/* DISCOUNTS */}
 
-                    {["Discounts"].includes(activePage) && (
+                    {activePage === "Discounts" && (
                         <section className="admin-panel">
-
-                            <h3>{activePage}</h3>
+                            <h3>Discounts</h3>
 
                             <div className="admin-empty">
                                 Coming soon.
                             </div>
-
                         </section>
                     )}
 
                 </main>
+
             </div>
+
         </div>
     );
 }

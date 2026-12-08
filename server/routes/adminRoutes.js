@@ -1,4 +1,3 @@
-
 import express from "express";
 
 import {
@@ -13,12 +12,14 @@ import {
     addProduct,
     updateStock,
     getCustomers,
-    updateCustomer
+    updateCustomer,
+    getSalesOrders,
+    getSalesOrder
 } from "../controllers/adminController.js";
 
 const router = express.Router();
 
-// Protect ALL admin routes
+// Protect ALL admin routes.
 router.use(requireAuth, requireAdmin);
 
 // Dashboard
@@ -33,5 +34,9 @@ router.patch("/products/:id/stock", updateStock);
 // Customers
 router.get("/customers", getCustomers);
 router.patch("/customers/:id", updateCustomer);
+
+// Sales history and order details
+router.get("/orders", getSalesOrders);
+router.get("/orders/:orderNumber", getSalesOrder);
 
 export default router;

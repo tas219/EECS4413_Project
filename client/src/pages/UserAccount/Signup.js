@@ -1,21 +1,223 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import axios from 'axios';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import './auth.css';
 
+const provinces = [
+    'AB', 'BC', 'MB', 'NB', 'NL', 'NS', 'NT',
+    'NU', 'ON', 'PE', 'QC', 'SK', 'YT'
+];
+
+function AddressFields({ prefix, title }) {
+    return (
+        <fieldset>
+            <legend>{title}</legend>
+
+            <label htmlFor={`${prefix}-address`}>
+                Street Address
+            </label>
+
+            <input
+                id={`${prefix}-address`}
+                name={`${prefix}-address`}
+                autoComplete={`${prefix} street-address`}
+                required
+            />
+
+            <label htmlFor={`${prefix}-city`}>
+                City
+            </label>
+
+            <input
+                id={`${prefix}-city`}
+                name={`${prefix}-city`}
+                autoComplete={`${prefix} address-level2`}
+                required
+            />
+
+            <label htmlFor={`${prefix}-province`}>
+                Province or Territory
+            </label>
+
+            <select
+                id={`${prefix}-province`}
+                name={`${prefix}-province`}
+                autoComplete={`${prefix} address-level1`}
+                defaultValue=""
+                required
+            >
+                <option value="" disabled>
+                    Select a province or territory
+                </option>
+
+                {provinces.map(province => (
+                    <option
+                        key={province}
+                        value={province}
+                    >
+                        {province}
+                    </option>
+                ))}
+            </select>
+
+            <label htmlFor={`${prefix}-postalCode`}>
+                Postal Code
+            </label>
+
+            <input
+                id={`${prefix}-postalCode`}
+                name={`${prefix}-postalCode`}
+                autoComplete={`${prefix} postal-code`}
+                placeholder="A1A 1A1"
+                required
+            />
+
+            <label htmlFor={`${prefix}-phone`}>
+                Phone Number
+            </label>
+
+            <input
+                id={`${prefix}-phone`}
+                name={`${prefix}-phone`}
+                type="tel"
+                autoComplete={`${prefix} tel`}
+                required
+            />
+        </fieldset>
+    );
+}
+
+function readAddress(form, prefix) {
+    const field = key =>
+        String(
+            form.get(`${prefix}-${key}`) ?? ''
+        ).trim();
+
+    return {
+        address: field('address'),
+        city: field('city'),
+        province: field('province'),
+        postalCode: field('postalCode').toUpperCase(),
+        phone: field('phone')
+    };
+}
+
+function isValidAddress(address) {
+    return (
+        Object.values(address).every(
+            value => value.length > 0
+        ) &&
+        provinces.includes(address.province) &&
+        /^[A-Z]\d[A-Z] ?\d[A-Z]\d$/i.test(
+            address.postalCode
+        )
+    );
+}
+
 function Signup() {
-    const [firstName, setFirstName] = useState('');
-    const [lastName, setLastName] = useState('');
-    const [email, setEmail] = useState('');
-    const [password, setPassword] = useState('');
+    const [sameBillingAddress, setSameBillingAddress] =
+        useState(true);
+
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
 
     const navigate = useNavigate();
+    const { state } = useLocation();
 
-    const handleSignup = async (e) => {
-        e.preventDefault();
+    const loginState = state?.returnTo === '/checkout'
+        ? { returnTo: '/checkout' }
+        : {};
+
+    async function handleSignup(event) {
+        event.preventDefault();
+
+        if (busy) return;
+
         setError('');
+
+        const form = new FormData(event.currentTarget);
+
+        const firstName = String(
+            form.get('firstName') ?? ''
+        ).trim();
+
+        const lastName = String(
+            form.get('lastName') ?? ''
+        ).trim();
+
+        const email = String(
+            form.get('email') ?? ''
+        ).trim().toLowerCase();
+
+        const password = String(
+            form.get('password') ?? ''
+        );
+
+        const confirmPassword = String(
+            form.get('confirmPassword') ?? ''
+        );
+
+        const paymentMethodId = String(
+            form.get('paymentMethodId') ?? ''
+        );
+
+        const shippingAddress = readAddress(
+            form,
+            'shipping'
+        );
+
+        const billingAddress = sameBillingAddress
+            ? { ...shippingAddress }
+            : readAddress(form, 'billing');
+
+        if (!firstName || !lastName || !email) {
+            setError(
+                'Please complete your personal information.'
+            );
+            return;
+        }
+
+        if (
+            password.length < 8 ||
+            !password.trim() ||
+            new TextEncoder().encode(password).length > 72
+        ) {
+            setError(
+                'Password must be at least 8 characters and at most 72 bytes.'
+            );
+            return;
+        }
+
+        if (password !== confirmPassword) {
+            setError('Passwords do not match.');
+            return;
+        }
+
+        if (!isValidAddress(shippingAddress)) {
+            setError(
+                'Please enter a complete and valid shipping address.'
+            );
+            return;
+        }
+
+        if (!isValidAddress(billingAddress)) {
+            setError(
+                'Please enter a complete and valid billing address.'
+            );
+            return;
+        }
+
+        if (
+            !['demo_approved', 'demo_declined'].includes(
+                paymentMethodId
+            )
+        ) {
+            setError(
+                'Please select a valid payment method.'
+            );
+            return;
+        }
+
         setBusy(true);
 
         try {
@@ -23,89 +225,192 @@ function Signup() {
                 firstName,
                 lastName,
                 email,
-                password
+                password,
+                shippingAddress,
+                billingAddress,
+                paymentMethodId
             });
 
             navigate('/login', {
-                state: { registered: true }
+                replace: true,
+                state: {
+                    ...loginState,
+                    registered: true
+                }
             });
+
         } catch (err) {
             setError(
                 err.response?.data?.message ||
                 'Unable to create account. Please try again.'
             );
+
         } finally {
             setBusy(false);
         }
-    };
+    }
 
     return (
         <div className="auth-page">
+
             <div className="auth-card signup-card">
+
                 <h2>Create an Account</h2>
 
                 <form onSubmit={handleSignup}>
+
                     <label htmlFor="firstName">
-                        First Name (*)
+                        First Name
                     </label>
+
                     <input
                         id="firstName"
-                        type="text"
-                        value={firstName}
-                        onChange={(e) => setFirstName(e.target.value)}
+                        name="firstName"
+                        autoComplete="given-name"
                         required
                     />
 
                     <label htmlFor="lastName">
-                        Last Name (*)
+                        Last Name
                     </label>
+
                     <input
                         id="lastName"
-                        type="text"
-                        value={lastName}
-                        onChange={(e) => setLastName(e.target.value)}
+                        name="lastName"
+                        autoComplete="family-name"
                         required
                     />
 
                     <label htmlFor="email">
-                        Email (*)
+                        Email
                     </label>
+
                     <input
                         id="email"
+                        name="email"
                         type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
+                        autoComplete="email"
                         required
                     />
 
                     <label htmlFor="password">
-                        Password (*)
+                        Password
                     </label>
+
                     <input
                         id="password"
+                        name="password"
                         type="password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
+                        autoComplete="new-password"
                         minLength={8}
                         required
                     />
 
+                    <label htmlFor="confirmPassword">
+                        Confirm Password
+                    </label>
+
+                    <input
+                        id="confirmPassword"
+                        name="confirmPassword"
+                        type="password"
+                        autoComplete="new-password"
+                        minLength={8}
+                        required
+                    />
+
+                    <AddressFields
+                        prefix="shipping"
+                        title="Default Shipping Address"
+                    />
+
+                    <label>
+                        <input
+                            type="checkbox"
+                            checked={sameBillingAddress}
+                            onChange={event =>
+                                setSameBillingAddress(
+                                    event.target.checked
+                                )
+                            }
+                        />
+
+                        Use the shipping address for billing
+                    </label>
+
+                    {!sameBillingAddress && (
+                        <AddressFields
+                            prefix="billing"
+                            title="Default Billing Address"
+                        />
+                    )}
+
+                    <fieldset>
+
+                        <legend>
+                            Default Payment Method
+                        </legend>
+
+                        <label htmlFor="paymentMethodId">
+                            Credit Card
+                        </label>
+
+                        <select
+                            id="paymentMethodId"
+                            name="paymentMethodId"
+                            defaultValue="demo_approved"
+                            required
+                        >
+                            <option value="demo_approved">
+                                Test Card ending in 4242
+                            </option>
+
+                            <option value="demo_declined">
+                                Test Card — Authorization Declined
+                            </option>
+                        </select>
+
+                        <p>
+                            Payments are simulated.
+                            No real credit card information
+                            is required.
+                        </p>
+
+                    </fieldset>
+
                     {error && (
-                        <p style={{ color: 'red' }} role="alert">
+                        <p
+                            style={{ color: 'red' }}
+                            role="alert"
+                        >
                             {error}
                         </p>
                     )}
 
-                    <button type="submit" disabled={busy}>
-                        {busy ? 'Creating Account...' : 'Sign Up'}
+                    <button
+                        type="submit"
+                        disabled={busy}
+                    >
+                        {busy
+                            ? 'Creating Account...'
+                            : 'Sign Up'}
                     </button>
 
                     <p className="signup-footer">
                         Already have an account?{' '}
-                        <Link to="/login">Sign In</Link>
+
+                        <Link
+                            to="/login"
+                            state={loginState}
+                        >
+                            Sign In
+                        </Link>
                     </p>
+
                 </form>
+
             </div>
+
         </div>
     );
 }
