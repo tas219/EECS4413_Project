@@ -1,10 +1,13 @@
 import 'dotenv/config';
+
 import express from 'express';
 import mongoose from 'mongoose';
+
 import brandRouter from './routes/brand.js';
 import categoryRouter from './routes/category.js';
 import productsRouter from './routes/products.js';
 import authRouter from './routes/authRoutes.js';
+import adminRouter from './routes/adminRoutes.js'; 
 
 const app = express();
 
@@ -26,6 +29,7 @@ app.use('/api', brandRouter);
 app.use('/api', categoryRouter);
 app.use('/api', productsRouter);
 app.use('/api/auth', authRouter);
+app.use('/api/admin', adminRouter);
 
 // Connect to MongoDB
 mongoose.connect(process.env.MONG_URI).then(() => {

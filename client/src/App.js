@@ -11,6 +11,9 @@ import Signup from "./pages/UserAccount/Signup";
 import ForgotPassword from "./pages/UserAccount/ForgotPassword";
 import Account from "./pages/UserAccount/Account";
 
+// Admin Dashboard pages
+import AdminDashboard from "./pages/AdminAccount/AdminDashboard";
+
 // Authentication context
 import { AuthProvider } from "./pages/UserAccount/AuthContext";
 
@@ -18,6 +21,10 @@ function App() {
     return (
         <AuthProvider>
             <Routes>
+                <Route
+                    path="/admin"
+                    element={<AdminDashboard />}
+                />
                 <Route element={<Layout />}>
                     <Route path="/" element={<Home />} />
                     <Route path="/products/:id" element={<ProductPage />} />
