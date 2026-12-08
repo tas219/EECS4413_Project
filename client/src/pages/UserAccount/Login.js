@@ -18,8 +18,14 @@ function Login() {
         setBusy(true);
 
         try {
-            await passwordLogin(email, password);
-            navigate('/', { replace: true });
+            const user = await passwordLogin(email, password);
+
+            if (user.role === 'admin') {
+                navigate('/admin', { replace: true });
+            } else {
+                navigate('/', { replace: true });
+            }
+            
         } catch (err) {
             setError(
                 err.response?.data?.message ||

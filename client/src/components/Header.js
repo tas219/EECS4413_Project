@@ -1,3 +1,4 @@
+
 import SearchBar from "./SearchBar";
 import CartButton from "./CartButton";
 import { Link } from "react-router-dom";
@@ -21,7 +22,7 @@ const Header = () => {
                         {!loading && (
                             user ? (
                                 <Link
-                                    to="/account"
+                                    to={user.role === "admin" ? "/admin" : "/account"}
                                     className="header__link"
                                     style={{
                                         display: "flex",
