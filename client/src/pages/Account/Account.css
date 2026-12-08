@@ -1,0 +1,174 @@
+.account-card {
+    box-sizing: border-box;
+    width: min(100%, 490px);
+    margin: 0;
+    padding: 30px 34px;
+    border: 1px solid #777;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 2px 2px 3px #0003;
+    color: #111;
+}
+
+.account-card--pink {
+    width: min(100%, 540px);
+    border: 0;
+    background: #ffe7f3;
+    box-shadow: none;
+}
+
+.account-card--center {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    min-height: 340px;
+    text-align: center;
+}
+
+.account-card h1 {
+    margin: 0 0 22px;
+    font-size: 22px;
+}
+
+.account-card h2 {
+    margin: 0 0 14px;
+    font-size: 15px;
+}
+
+.account-card--center h1 {
+    margin-bottom: 10px;
+}
+
+.account-card--center > p {
+    max-width: 260px;
+    margin: 0 0 18px;
+    color: #64616a;
+    font-size: 13px;
+}
+
+.account-details,
+.account-form {
+    display: grid;
+    gap: 18px;
+}
+
+.account-details {
+    margin: 0;
+}
+
+.account-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.account-row--three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.account-details dt,
+.account-field {
+    font-size: 13px;
+}
+
+.account-details dd {
+    margin: 7px 0 0;
+    color: #686868;
+    overflow-wrap: anywhere;
+}
+
+.account-field {
+    display: grid;
+    gap: 6px;
+    text-align: left;
+}
+
+.account-field input,
+.account-field select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 7px 8px;
+    border: 1px solid #777;
+    border-radius: 2px;
+    background: white;
+    font: inherit;
+}
+
+.account-form--narrow {
+    width: min(100%, 245px);
+    gap: 14px;
+    justify-items: start;
+}
+
+.account-form--narrow .account-field {
+    width: 100%;
+}
+
+.account-card--center .account-button {
+    justify-self: center;
+}
+
+.account-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 28px;
+}
+
+.account-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-width: 104px;
+    padding: 9px 16px;
+    border: 0;
+    border-radius: 999px;
+    background: #000;
+    color: #fff;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.account-button--pink {
+    background: #ffcce2;
+    color: #691337;
+}
+
+.account-link {
+    color: #c80069;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.account-success-icon {
+    margin-bottom: 18px;
+    color: #ff1493;
+}
+
+@media (max-width: 480px) {
+    .account-card {
+        padding: 22px;
+    }
+
+    .account-row,
+    .account-row--three {
+        grid-template-columns: 1fr;
+    }
+}
+
+.account-details dt {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.site-content:not(.site-content--sidebar) .account-card--details {
+    --card-gutter: clamp(16px, 6vw, 80px);
+    width: min(560px, calc(100% - 2 * var(--card-gutter)));
+    margin: 32px 0 32px var(--card-gutter);
+}

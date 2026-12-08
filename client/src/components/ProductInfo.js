@@ -15,7 +15,6 @@ const ProductInfo = ({ product, onAddToCart }) => {
     else if (lowStock) stockText = `Only ${product.quantity} left`;
 
     const handleAddToCart = () => {
-        // will be implemented later
         if (onAddToCart) onAddToCart(product, quantity);
     };
 

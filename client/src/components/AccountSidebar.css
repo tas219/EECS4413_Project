@@ -1,0 +1,97 @@
+.account-sidebar {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    min-height: 540px;
+    padding: 32px 24px 28px;
+    background: #d8d8d8;
+    color: #111;
+}
+
+.account-sidebar details + details {
+    margin-top: 30px;
+}
+
+.account-sidebar summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    list-style: none;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.account-sidebar summary::-webkit-details-marker {
+    display: none;
+}
+
+.account-sidebar details:not([open]) summary svg {
+    transform: rotate(-90deg);
+}
+
+.account-sidebar nav {
+    display: grid;
+    gap: 4px;
+    margin-top: 14px;
+    padding-left: 12px;
+}
+
+.account-sidebar nav a {
+    padding-block: 10px;
+    color: #111;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.account-sidebar nav a:hover,
+.account-sidebar nav a[aria-current="page"] {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.account-sidebar__logout {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    align-self: center;
+    margin-top: auto;
+    padding: 28px 0 0;
+    border: 0;
+    background: transparent;
+    color: #d60019;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.account-sidebar__logout:enabled {
+    cursor: pointer;
+}
+
+@media (max-width: 760px) {
+    .account-sidebar {
+        min-height: auto;
+    }
+}
+
+.account-sidebar__auth {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 28px;
+}
+
+.account-sidebar__auth a {
+    color: #d60019;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.account-sidebar__auth .account-sidebar__logout {
+    margin: 0;
+    padding: 0;
+}

@@ -1,8 +1,8 @@
-
 import React, { useEffect, useState } from "react";
+import { Menu } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
-const Navbar = () => {
+const Navbar = ({ sidebarOpen, onToggleSidebar }) => {
   const [categories, setCategories] = useState([]);
 
   useEffect(() => {
@@ -27,6 +27,19 @@ const Navbar = () => {
   return (
     <nav className="main-nav">
       <ul className="container main-nav__list">
+        <li>
+          <button
+            type="button"
+            className="site-menu-toggle"
+            aria-label={sidebarOpen ? "Close account menu" : "Open account menu"}
+            aria-expanded={sidebarOpen}
+            aria-controls={sidebarOpen ? "account-sidebar" : undefined}
+            onClick={onToggleSidebar}
+          >
+            <Menu size={18} aria-hidden="true" />
+          </button>
+        </li>
+
         {categories.map((category) => (
           <li key={category._id}>
             <NavLink
@@ -38,12 +51,8 @@ const Navbar = () => {
           </li>
         ))}
 
-        {/* Best Sellers is not a category */}
         <li>
-          <NavLink
-            to="/bestsellers"
-            className="main-nav__link main-nav__link--accent"
-          >
+          <NavLink to="/bestsellers" className="main-nav__link">
             Best Sellers
           </NavLink>
         </li>
