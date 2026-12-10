@@ -722,3 +722,167 @@ experimental css features but I am a bit too lazy to make the buttons myself*/
     scroll-behavior: auto !important;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Layout: sidebar on the left, results on the right
+   -------------------------------------------------------------------------- */
+/* Wrapper div in ProductList. Only added when the sidebar is shown. */
+.results-layout--filters {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+
+/* The sidebar takes space, so the grid gets 4 per row (5 on wide screens).
+   Without the sidebar your normal 5-per-row .product-grid is untouched. */
+@media (min-width: 901px) {
+  .results-layout--filters .product-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1280px) {
+  .results-layout--filters .product-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+/* <p> shown when the selected filters match nothing */
+.results-empty {
+  padding-block: 48px;
+  text-align: center;
+  color: var(--color-muted);
+}
+
+/* --------------------------------------------------------------------------
+   Filter sidebar
+   -------------------------------------------------------------------------- */
+/* The <aside>: grey panel like the Figma sidebar */
+.filter-menu {
+  padding: 24px 20px;
+  background: #d9d9d9;
+  border-radius: 8px;
+}
+
+/* Row with the "Filters" title and the "Clear all" button */
+.filter-menu__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.filter-menu__title {
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+/* Text-style button, only rendered when something is selected */
+.filter-menu__clear {
+  padding: 0;
+  font-size: 0.8125rem;
+  color: var(--color-accent);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+/* --------------------------------------------------------------------------
+   One collapsible section: Category, Brand, Rating
+   -------------------------------------------------------------------------- */
+/* The <details> element */
+.filter-group {
+  margin-top: 20px;
+}
+
+/* The <summary>: bold title on the left, chevron on the right */
+.filter-group__title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 1rem;
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+}
+
+.filter-group__title::-webkit-details-marker {
+  display: none; /* Safari's default triangle */
+}
+
+/* Chevron drawn with borders; points down when closed, up when open */
+.filter-group__title::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.15s;
+}
+
+.filter-group[open] > .filter-group__title::after {
+  transform: rotate(-135deg);
+}
+
+/* The <ul> of options */
+.filter-group__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* --------------------------------------------------------------------------
+   One checkbox row: [x] Brand name (10)
+   -------------------------------------------------------------------------- */
+/* The <label> wrapping checkbox, name and count (whole row is clickable) */
+.filter-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.filter-option__checkbox {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.filter-option:hover .filter-option__label {
+  color: var(--color-accent);
+}
+
+/* Selected options get a heavier label */
+.filter-option:has(:checked) .filter-option__label {
+  font-weight: 600;
+}
+
+/* The "(10)" after the name */
+.filter-option__count {
+  opacity: 0.7;
+}
+
+/* --------------------------------------------------------------------------
+   Small screens: sidebar moves above the results
+   -------------------------------------------------------------------------- */
+@media (max-width: 900px) {
+  .results-layout--filters {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  /* Options flow in rows instead of a tall column */
+  .filter-group__list {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+  }
+}

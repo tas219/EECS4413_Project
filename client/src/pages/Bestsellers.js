@@ -39,7 +39,7 @@ const Bestsellers = () => {
 
     return (
         <main>
-            <ProductList products={bestSellers} message="Best Selling" />
+            <ProductList products={bestSellers} message="Best Selling Products" />
         </main>
     );
 };

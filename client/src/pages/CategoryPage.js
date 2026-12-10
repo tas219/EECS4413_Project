@@ -59,7 +59,7 @@ const CategoryPage = () => {
 
     return (
         <main>
-            <ProductList products={categoryProducts} message={category.name + "Products"} />
+            <ProductList key={category._id} products={categoryProducts} message={category.name + " Products"} />
         </main>
     );
 };
