@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './AuthContext';
 import './auth.css';
 
+
 export default function Login() {
     const navigate = useNavigate();
     const { state } = useLocation();
@@ -26,7 +27,7 @@ export default function Login() {
             if (user.role === 'admin') {
                 navigate('/admin', { replace: true });
             } else {
-                navigate(returnToCheckout ? '/checkout' : '/', { replace: true });
+                navigate(state?.returnTo || '/', { replace: true });
             }
         } catch (err) {
             setError(

@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 
 import ProductInfo from "../components/ProductInfo";
 import ProductGallery from "../components/ProductGallery";
+import ReviewSection from "../components/ReviewSection";
 
 const demoProduct = {
     _id: "cart-demo",
@@ -70,6 +71,7 @@ const ProductPage = () => {
                         <ProductGallery imageUrl={product.imageUrl} alt={product.name} />
                         <ProductInfo key={product._id} product={product} />
                     </div>
+                    <ReviewSection key={product._id} productId={product._id} />
                 </div>
             </section>
         </main>
