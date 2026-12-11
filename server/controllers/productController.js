@@ -1,4 +1,5 @@
 import Product from '../models/Product.js';
+import Brand from '../models/Brand.js';
 import mongoose from 'mongoose';
 
 // Replaces brandId / categoryId (plain ids) with { _id, name } in responses.
@@ -75,6 +76,25 @@ const getBestsellerProducts = async (req, res) => {
     }
 };
 
+//search products by keyword (name, description, or brand name)
+const searchProducts = async (req, res) => {
+    try {
+        const { keyword } = req.query;
+        const brandIds = await Brand.find({ name: { $regex: keyword, $options: 'i' } }).select('_id');
+        const products = await Product.find({
+            $or: [
+                { name: { $regex: keyword, $options: 'i' } },
+                { description: { $regex: keyword, $options: 'i' } },
+                { brandId: { $in: brandIds.map((brand) => brand._id) } }
+            ]
+        }).populate(populateFields);
+        res.json(products);
+    } catch (error) {
+        console.error('Error searching products:', error);
+        res.status(500).json({ error: error.message });
+    }
+};
+
 //create a new product
 const createProduct = async (req, res) => {
     try {
@@ -129,6 +149,7 @@ export default {
     getProductsByCategory,
     getProductsByBrand,
     getBestsellerProducts,
+    searchProducts,
     createProduct,
     updateProduct,
     deleteProduct

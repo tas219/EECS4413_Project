@@ -65,7 +65,7 @@ const Home = () => {
         <main>
             <Hero />
             <ProductCarousel products={bestSellers} />
-            <ProductList products={allProducts} message="All" />
+            <ProductList products={allProducts} message="All Products" />
         </main>
     );
 };
