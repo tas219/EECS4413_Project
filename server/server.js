@@ -9,6 +9,7 @@ import productsRouter from './routes/products.js';
 import authRouter from './routes/authRoutes.js';
 import adminRouter from './routes/adminRoutes.js';
 import orderRouter from './routes/orderRoutes.js';
+import reviewRouter from './routes/reviewRoutes.js';
 
 const app = express();
 
@@ -29,7 +30,7 @@ app.use('/api', productsRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/admin', adminRouter);
 app.use('/api/orders', orderRouter);
-
+app.use('/api', reviewRouter);
 mongoose.connect(process.env.MONG_URI).then(() => {
     console.log('Connected to database');
     const PORT = process.env.PORT || 5001;
