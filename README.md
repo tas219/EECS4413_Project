@@ -18,7 +18,10 @@ cd server
 npm install
 
 # Start the backend server
-npm start
+npm run server
+
+# Start front end and back end concurrently
+nmp run dev 
 ```
 
 ### Frontend Setup
