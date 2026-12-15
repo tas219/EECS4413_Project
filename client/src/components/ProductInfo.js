@@ -2,7 +2,7 @@ import { useState } from "react";
 import QuantitySelector from "./QuantitySelector";
 import { addToCart } from "../pages/Checkout/CheckoutStorage";
 
-const LOW_STOCK_THRESHOLD = 5;
+const LOW_STOCK_THRESHOLD = 10;
 
 const ProductInfo = ({ product }) => {
     const [quantity, setQuantity] = useState(1);

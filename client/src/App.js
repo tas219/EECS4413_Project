@@ -29,6 +29,9 @@ import AdminDashboard from "./pages/AdminAccount/AdminDashboard";
 // Authentication context
 import { AuthProvider } from "./pages/UserAccount/AuthContext";
 
+//Error Page
+import ErrorPage from "./pages/ErrorPage";
+
 function App() {
     return (
         <AuthProvider>
@@ -55,6 +58,10 @@ function App() {
                     <Route path="/forgot-password" element={<ForgotPassword />} />
                     <Route path="/account" element={<Account />} />
                 </Route>
+
+                {/* 404 error page */}
+                <Route path="*" element={<ErrorPage />} />
+                
             </Routes>
         </AuthProvider>
     );
