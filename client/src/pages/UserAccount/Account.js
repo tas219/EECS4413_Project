@@ -62,7 +62,7 @@ function formatExpiry(event) {
         : digits;
 }
 
-// Validation
+// Card validation
 
 function validateCard(card_info) {
     if (!card_info.name) {
@@ -77,7 +77,10 @@ function validateCard(card_info) {
         return "Please enter a valid expiration date (MM/YY).";
     }
 
-    const [month, year] = card_info.expiry.split("/").map(Number);
+    const [month, year] = card_info.expiry
+        .split("/")
+        .map(Number);
+
     const expiryDate = new Date(2000 + year, month, 1);
 
     if (expiryDate <= new Date()) {
@@ -90,6 +93,8 @@ function validateCard(card_info) {
 
     return "";
 }
+
+// Address validation
 
 function validateAddress(address, prefix) {
     if (Object.values(address).some(value => value === "")) {
@@ -172,9 +177,11 @@ function AddressFields({ prefix, title, address }) {
     );
 }
 
-// Payment fields
+// Card information fields
 
-function CardFields() {
+function CardFields({ user }) {
+    const card_info = user.card_info ?? {};
+
     return (
         <fieldset>
             <legend>Default Payment Method</legend>
@@ -187,6 +194,7 @@ function CardFields() {
                 id="cardholder_name"
                 name="cardholder_name"
                 type="text"
+                defaultValue={card_info.name ?? ""}
                 placeholder="Name on card"
                 autoComplete="off"
             />
@@ -200,6 +208,7 @@ function CardFields() {
                 name="card_number"
                 type="text"
                 inputMode="numeric"
+                defaultValue={card_info.number ?? ""}
                 placeholder="1234567890121234"
                 maxLength={16}
                 autoComplete="off"
@@ -215,6 +224,7 @@ function CardFields() {
                 name="card_expiry"
                 type="text"
                 inputMode="numeric"
+                defaultValue={card_info.expiry ?? ""}
                 placeholder="MM/YY"
                 maxLength={5}
                 autoComplete="off"
@@ -265,6 +275,8 @@ function AccountForm({ user }) {
         const field = name =>
             String(form.get(name) ?? "").trim();
 
+        // Read card information
+
         const card_info = {
             name: field("cardholder_name"),
             number: field("card_number"),
@@ -272,9 +284,17 @@ function AccountForm({ user }) {
             cvv: field("card_cvv")
         };
 
-        const hasCardInfo = Object.values(card_info).some(Boolean);
+        const savedCard = user.card_info ?? {};
 
-        // Validate new card information, if provided
+        // Check whether card information has changed
+
+        const hasCardInfo =
+            card_info.name !== (savedCard.name ?? "") ||
+            card_info.number !== (savedCard.number ?? "") ||
+            card_info.expiry !== (savedCard.expiry ?? "") ||
+            Boolean(card_info.cvv);
+
+        // Validate updated card information
 
         if (hasCardInfo) {
             const cardError = validateCard(card_info);
@@ -285,15 +305,17 @@ function AccountForm({ user }) {
             }
         }
 
-        // Determine simulated payment method
+        // Determine payment method
 
         const paymentMethodId = hasCardInfo
             ? (
                 card_info.number.endsWith(approvedCardEnding)
-                    ? "demo_approved"
-                    : "demo_declined"
+                    ? "payment_approved"
+                    : "payment_declined"
             )
-            : (user.paymentMethodId ?? "demo_approved");
+            : (user.paymentMethodId ?? "payment_approved");
+
+        // Prepare account information
 
         const profile = {
             firstName: field("firstName"),
@@ -303,6 +325,16 @@ function AccountForm({ user }) {
             billingAddress: readAddress(form, "billing"),
             paymentMethodId
         };
+
+        // Include updated card information
+
+        if (hasCardInfo) {
+            profile.card_info = {
+                name: card_info.name,
+                number: card_info.number,
+                expiry: card_info.expiry
+            };
+        }
 
         // Validate personal information
 
@@ -328,8 +360,10 @@ function AccountForm({ user }) {
             return;
         }
 
+        // Validate payment method
+
         if (
-            !["demo_approved", "demo_declined"].includes(
+            !["payment_approved", "payment_declined"].includes(
                 profile.paymentMethodId
             )
         ) {
@@ -350,6 +384,8 @@ function AccountForm({ user }) {
         setBusy(true);
 
         try {
+            // Save account information
+
             const response = await axios.put(
                 "/api/auth/me",
                 profile,
@@ -362,15 +398,30 @@ function AccountForm({ user }) {
 
             const updatedUser = response.data.user;
 
+            // Update the authenticated user
+
             setUser(updatedUser);
+
+            // Refresh form with saved information
+
             setFormVersion(version => version + 1);
 
+            // Confirm card information was saved
+
+            const cardInfoSaved =
+                !hasCardInfo ||
+                (
+                    updatedUser.card_info?.name === card_info.name &&
+                    updatedUser.card_info?.number === card_info.number &&
+                    updatedUser.card_info?.expiry === card_info.expiry
+                );
+
             if (
-                updatedUser.paymentMethodId !==
-                profile.paymentMethodId
+                !cardInfoSaved ||
+                updatedUser.paymentMethodId !== profile.paymentMethodId
             ) {
-                setSuccess(
-                    "Profile updated, but the payment method was not saved."
+                setError(
+                    "Profile updated, but the card information was not saved."
                 );
             } else {
                 setSuccess("Account updated successfully.");
@@ -480,9 +531,9 @@ function AccountForm({ user }) {
                         address={user.billingAddress}
                     />
 
-                    {/* Payment Method */}
+                    {/* Card Information */}
 
-                    <CardFields />
+                    <CardFields user={user} />
 
                     {/* Status Messages */}
 

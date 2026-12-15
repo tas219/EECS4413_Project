@@ -208,7 +208,7 @@ function Signup() {
         }
 
         if (
-            !['demo_approved', 'demo_declined'].includes(
+            !['payment_approved', 'payment_declined'].includes(
                 paymentMethodId
             )
         ) {
@@ -358,14 +358,14 @@ function Signup() {
                         <select
                             id="paymentMethodId"
                             name="paymentMethodId"
-                            defaultValue="demo_approved"
+                            defaultValue="payment_approved"
                             required
                         >
-                            <option value="demo_approved">
+                            <option value="payment_approved">
                                 Test Card ending in 4242
                             </option>
 
-                            <option value="demo_declined">
+                            <option value="payment_declined">
                                 Test Card — Authorization Declined
                             </option>
                         </select>
