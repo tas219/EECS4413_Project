@@ -84,6 +84,16 @@ select {
   outline-offset: 2px;
 }
 
+.error_code{
+  color: var(--color-accent);
+  font-size: 700%;
+}
+
+.error_msg{
+  padding:10%;
+  text-align: center;
+}
+
 /* --------------------------------------------------------------------------
   Shared utilities
    -------------------------------------------------------------------------- */
