@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -119,10 +118,15 @@ function AddressFields({ prefix, address }) {
                         defaultValue={address?.province ?? ''}
                         required
                     >
-                        <option value="" disabled>Select</option>
+                        <option value="" disabled>
+                            Select
+                        </option>
 
                         {provinces.map(province => (
-                            <option key={province} value={province}>
+                            <option
+                                key={province}
+                                value={province}
+                            >
                                 {province}
                             </option>
                         ))}
@@ -154,20 +158,23 @@ function AddressFields({ prefix, address }) {
     );
 }
 
-// Payment fields
+// Card information fields
 
-function CardFields() {
+function CardFields({
+    card_info = {},
+    useDefaultPayment = false
+}) {
     return (
         <>
-            <p>Simulated payment. Use test card details only.</p>
-
             <label>
                 Cardholder Name
                 <input
                     name="cardholder_name"
                     type="text"
+                    defaultValue={card_info.name ?? ''}
                     placeholder="Name on card"
                     autoComplete="off"
+                    readOnly={useDefaultPayment}
                     required
                 />
             </label>
@@ -178,9 +185,11 @@ function CardFields() {
                     name="card_number"
                     type="text"
                     inputMode="numeric"
+                    defaultValue={card_info.number ?? ''}
                     placeholder="1234567890121234"
                     maxLength={16}
                     autoComplete="off"
+                    readOnly={useDefaultPayment}
                     onChange={event => formatDigits(event, 16)}
                     required
                 />
@@ -193,9 +202,11 @@ function CardFields() {
                         name="card_expiry"
                         type="text"
                         inputMode="numeric"
+                        defaultValue={card_info.expiry ?? ''}
                         placeholder="MM/YY"
                         maxLength={5}
                         autoComplete="off"
+                        readOnly={useDefaultPayment}
                         onChange={formatExpiry}
                         required
                     />
@@ -228,6 +239,21 @@ function CheckoutForm({ user }) {
     const [error, setError] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
+    // Saved card information
+
+    const savedCard = user.card_info ?? {};
+
+    const hasSavedCard = Boolean(
+        savedCard.name &&
+        savedCard.number &&
+        savedCard.expiry
+    );
+
+    const [useDefaultPayment, setUseDefaultPayment] =
+        useState(hasSavedCard);
+
+    // Billing address
+
     const [sameBillingAddress, setSameBillingAddress] = useState(
         () => !user.billingAddress ||
             addressKeys.every(
@@ -248,7 +274,9 @@ function CheckoutForm({ user }) {
         setError('');
 
         const form = new FormData(event.currentTarget);
-        const field = name => String(form.get(name) ?? '').trim();
+
+        const field = name =>
+            String(form.get(name) ?? '').trim();
 
         const readAddress = prefix =>
             Object.fromEntries(
@@ -263,6 +291,8 @@ function CheckoutForm({ user }) {
         const billingAddress = sameBillingAddress
             ? { ...shippingAddress }
             : readAddress('billing');
+
+        // Read card information
 
         const card_info = {
             name: field('cardholder_name'),
@@ -288,6 +318,8 @@ function CheckoutForm({ user }) {
             return;
         }
 
+        // Check authentication
+
         const token = localStorage.getItem('gloriosaToken');
 
         if (!token) {
@@ -295,12 +327,14 @@ function CheckoutForm({ user }) {
             return;
         }
 
-        // Simulated card authorization
+        // Card authorization
 
         const paymentMethodId =
             card_info.number.endsWith(approvedCardEnding)
-                ? 'demo_approved'
-                : 'demo_declined';
+                ? 'payment_approved'
+                : 'payment_declined';
+
+        // Prepare order information
 
         const orderData = {
             items: items.map(item => ({
@@ -327,18 +361,23 @@ function CheckoutForm({ user }) {
 
             const order = response.data.order;
 
+            // Prepare order confirmation
+
             const confirmation = {
                 ...order,
+
                 shipping: {
                     ...order.shippingAddress,
                     firstName: order.customer.firstName,
                     lastName: order.customer.lastName,
                     email: order.customer.email
                 },
+
                 items: order.items.map(item => ({
                     ...item,
                     id: item.productId
                 })),
+
                 billingAddress: order.billingAddress,
                 totals: order.totals,
                 placedAt: order.createdAt,
@@ -356,7 +395,9 @@ function CheckoutForm({ user }) {
 
             switch (status) {
                 case 422:
-                    setError('Credit Card Authorization Failed.');
+                    setError(
+                        'Credit Card Authorization Failed.'
+                    );
                     break;
 
                 case 409:
@@ -378,6 +419,7 @@ function CheckoutForm({ user }) {
                         'Unable to confirm your order. Check your order history before trying again.'
                     );
             }
+
         } finally {
             setSubmitting(false);
         }
@@ -464,7 +506,42 @@ function CheckoutForm({ user }) {
                     <legend>Payment Method</legend>
 
                     <div className="checkout-card-fields">
-                        <CardFields />
+
+                        {/* Default Payment Method */}
+
+                        {hasSavedCard && (
+                            <label className="checkout-billing-check">
+                                <input
+                                    type="checkbox"
+                                    checked={useDefaultPayment}
+                                    onChange={event => {
+                                        setUseDefaultPayment(
+                                            event.target.checked
+                                        );
+                                        setError('');
+                                    }}
+                                />
+                                Use default payment method
+                            </label>
+                        )}
+
+                        {/* Card Information */}
+
+                        <CardFields
+                            key={
+                                useDefaultPayment
+                                    ? 'saved-card'
+                                    : 'new-card'
+                            }
+                            card_info={
+                                useDefaultPayment
+                                    ? savedCard
+                                    : {}
+                            }
+                            useDefaultPayment={useDefaultPayment}
+                        />
+
+                        {/* Billing Address Checkbox */}
 
                         <label className="checkout-billing-check">
                             <input
@@ -478,6 +555,8 @@ function CheckoutForm({ user }) {
                             />
                             Billing address is the same as shipping address
                         </label>
+
+                        {/* Billing Address */}
 
                         <fieldset
                             className="checkout-billing-address"
@@ -503,7 +582,10 @@ function CheckoutForm({ user }) {
                 <OrderTotals totals={totals} />
 
                 {error && (
-                    <p className="checkout-error" role="alert">
+                    <p
+                        className="checkout-error"
+                        role="alert"
+                    >
                         {error}
                     </p>
                 )}

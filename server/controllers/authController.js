@@ -15,8 +15,8 @@ const provinces = new Set([
 ]);
 
 const paymentMethods = new Set([
-    "demo_approved",
-    "demo_declined"
+    "payment_approved",
+    "payment_declined"
 ]);
 
 const addressFields = [
@@ -94,7 +94,7 @@ export const signup = async (req, res) => {
             lastName,
             email,
             password,
-            paymentMethodId = "demo_approved"
+            paymentMethodId = "payment_approved"
         } = body;
 
         if (
@@ -333,6 +333,44 @@ export const updateCurrentUser = async (req, res) => {
 
             fields.paymentMethodId =
                 body.paymentMethodId;
+        }
+
+        // Validate and save payment information.
+
+        if (body.card_info !== undefined) {
+            const { name, number, expiry } = body.card_info ?? {};
+
+            if (
+                !isNonBlankString(name) ||
+                typeof number !== "string" ||
+                !/^\d{16}$/.test(number) ||
+                typeof expiry !== "string" ||
+                !/^(0[1-9]|1[0-2])\/\d{2}$/.test(expiry)
+            ) {
+                return res.status(400).json({
+                    message: "Invalid card information."
+                });
+            }
+
+            const [month, year] = expiry.split("/").map(Number);
+
+            const expiryDate = new Date(2000 + year, month, 1);
+
+            if (expiryDate <= new Date()) {
+                return res.status(400).json({
+                    message: "Your card has expired."
+                });
+            }
+
+            fields.card_info = {
+                name: name.trim(),
+                number,
+                expiry
+            };
+
+            fields.paymentMethodId = number.endsWith("1234")
+                ? "payment_approved"
+                : "payment_declined";
         }
 
         // Prevent duplicate email addresses.

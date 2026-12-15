@@ -396,7 +396,7 @@ function AdminDashboard() {
             },
 
             paymentMethodId:
-                customer.paymentMethodId ?? "demo_approved"
+                customer.paymentMethodId ?? "payment_approved"
         });
     }
 
@@ -1331,11 +1331,11 @@ function AdminDashboard() {
                                                     })
                                                 }
                                             >
-                                                <option value="demo_approved">
+                                                <option value="payment_approved">
                                                     Test Card ending in 4242
                                                 </option>
 
-                                                <option value="demo_declined">
+                                                <option value="payment_declined">
                                                     Test Card — Authorization Declined
                                                 </option>
                                             </select>

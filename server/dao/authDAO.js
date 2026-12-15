@@ -29,7 +29,8 @@ export const updateUser = (
         email,
         shippingAddress,
         billingAddress,
-        paymentMethodId
+        paymentMethodId,
+        card_info
     }
 ) => {
     const fields = {
@@ -38,19 +39,20 @@ export const updateUser = (
         email
     };
 
-    // Update shipping address when provided.
     if (shippingAddress !== undefined) {
         fields.shippingAddress = shippingAddress;
     }
 
-    // Update billing address when provided.
     if (billingAddress !== undefined) {
         fields.billingAddress = billingAddress;
     }
 
-    // Update saved payment method when provided.
     if (paymentMethodId !== undefined) {
         fields.paymentMethodId = paymentMethodId;
+    }
+
+    if (card_info !== undefined) {
+        fields.card_info = card_info;
     }
 
     return User.findByIdAndUpdate(

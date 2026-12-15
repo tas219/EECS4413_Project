@@ -1,5 +1,7 @@
 import mongoose from "mongoose";
 
+// Address schema
+
 const addressSchema = new mongoose.Schema({
     address: {
         type: String,
@@ -24,6 +26,25 @@ const addressSchema = new mongoose.Schema({
         trim: true
     }
 }, { _id: false });
+
+// Card information schema
+
+const cardInfoSchema = new mongoose.Schema({
+    name: {
+        type: String,
+        trim: true
+    },
+    number: {
+        type: String,
+        trim: true
+    },
+    expiry: {
+        type: String,
+        trim: true
+    }
+}, { _id: false });
+
+// User schema
 
 const userSchema = new mongoose.Schema({
     firstName: {
@@ -62,20 +83,25 @@ const userSchema = new mongoose.Schema({
 
     billingAddress: addressSchema,
 
+    card_info: {
+        type: cardInfoSchema,
+        default: null
+    },
+
     paymentMethodId: {
         type: String,
         enum: [
-            "demo_approved",
-            "demo_declined"
+            "payment_approved",
+            "payment_declined"
         ],
-        default: "demo_approved",
+        default: "payment_approved",
         required: true
     }
 
 }, { timestamps: true });
 
-// Return public account information without
-// exposing the customer's password hash.
+// Return public user information
+
 userSchema.methods.toPublic = function () {
     return {
         id: this._id.toString(),
@@ -94,8 +120,11 @@ userSchema.methods.toPublic = function () {
         billingAddress:
             this.billingAddress?.toObject() ?? null,
 
+        card_info:
+            this.card_info?.toObject() ?? null,
+
         paymentMethodId:
-            this.paymentMethodId ?? "demo_approved"
+            this.paymentMethodId ?? "payment_approved"
     };
 };
 
