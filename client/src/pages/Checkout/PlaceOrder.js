@@ -11,18 +11,80 @@ import {
 import { OrderItems, OrderTotals } from './OrderSummary';
 import './Checkout.css';
 
+// Constants
+
 const provinces = [
     'AB', 'BC', 'MB', 'NB', 'NL', 'NS', 'NT',
     'NU', 'ON', 'PE', 'QC', 'SK', 'YT'
 ];
 
 const addressKeys = [
-    'address',
-    'city',
-    'province',
-    'postalCode',
-    'phone'
+    'address', 'city', 'province', 'postalCode', 'phone'
 ];
+
+const approvedCardEnding = '1234';
+const postalCodePattern = /^[A-Z]\d[A-Z] ?\d[A-Z]\d$/i;
+
+// Validation
+
+function validateAddress(address, type) {
+    if (Object.values(address).some(value => value === '')) {
+        return `Please complete all ${type} address fields.`;
+    }
+
+    if (!postalCodePattern.test(address.postalCode)) {
+        return `Enter a valid ${type} postal code.`;
+    }
+
+    return '';
+}
+
+function validateCard(card_info) {
+    if (!card_info.name) {
+        return 'Please enter the cardholder name.';
+    }
+
+    if (!/^\d{16}$/.test(card_info.number)) {
+        return 'Card number must contain exactly 16 digits.';
+    }
+
+    if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(card_info.expiry)) {
+        return 'Please enter a valid expiration date (MM/YY).';
+    }
+
+    const [month, year] = card_info.expiry.split('/').map(Number);
+    const expiryDate = new Date(2000 + year, month, 1);
+
+    if (expiryDate <= new Date()) {
+        return 'Your card has expired.';
+    }
+
+    if (!/^\d{3}$/.test(card_info.cvv)) {
+        return 'CVV must contain exactly 3 digits.';
+    }
+
+    return '';
+}
+
+// Input formatting
+
+function formatDigits(event, maxLength) {
+    event.target.value = event.target.value
+        .replace(/\D/g, '')
+        .slice(0, maxLength);
+}
+
+function formatExpiry(event) {
+    const digits = event.target.value
+        .replace(/\D/g, '')
+        .slice(0, 4);
+
+    event.target.value = digits.length > 2
+        ? `${digits.slice(0, 2)}/${digits.slice(2)}`
+        : digits;
+}
+
+// Address fields
 
 function AddressFields({ prefix, address }) {
     return (
@@ -96,6 +158,80 @@ function AddressFields({ prefix, address }) {
     );
 }
 
+// Card information fields
+
+function CardFields({
+    card_info = {},
+    useDefaultPayment = false
+}) {
+    return (
+        <>
+            <label>
+                Cardholder Name
+                <input
+                    name="cardholder_name"
+                    type="text"
+                    defaultValue={card_info.name ?? ''}
+                    placeholder="Name on card"
+                    autoComplete="off"
+                    readOnly={useDefaultPayment}
+                    required
+                />
+            </label>
+
+            <label>
+                Card Number
+                <input
+                    name="card_number"
+                    type="text"
+                    inputMode="numeric"
+                    defaultValue={card_info.number ?? ''}
+                    placeholder="1234567890121234"
+                    maxLength={16}
+                    autoComplete="off"
+                    readOnly={useDefaultPayment}
+                    onChange={event => formatDigits(event, 16)}
+                    required
+                />
+            </label>
+
+            <div className="checkout-form-row">
+                <label>
+                    Expiration Date
+                    <input
+                        name="card_expiry"
+                        type="text"
+                        inputMode="numeric"
+                        defaultValue={card_info.expiry ?? ''}
+                        placeholder="MM/YY"
+                        maxLength={5}
+                        autoComplete="off"
+                        readOnly={useDefaultPayment}
+                        onChange={formatExpiry}
+                        required
+                    />
+                </label>
+
+                <label>
+                    CVV
+                    <input
+                        name="card_cvv"
+                        type="password"
+                        inputMode="numeric"
+                        placeholder="123"
+                        maxLength={3}
+                        autoComplete="off"
+                        onChange={event => formatDigits(event, 3)}
+                        required
+                    />
+                </label>
+            </div>
+        </>
+    );
+}
+
+// Checkout form
+
 function CheckoutForm({ user }) {
     const navigate = useNavigate();
 
@@ -103,17 +239,32 @@ function CheckoutForm({ user }) {
     const [error, setError] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
+    // Saved card information
+
+    const savedCard = user.card_info ?? {};
+
+    const hasSavedCard = Boolean(
+        savedCard.name &&
+        savedCard.number &&
+        savedCard.expiry
+    );
+
+    const [useDefaultPayment, setUseDefaultPayment] =
+        useState(hasSavedCard);
+
+    // Billing address
+
     const [sameBillingAddress, setSameBillingAddress] = useState(
-        () =>
-            !user.billingAddress ||
+        () => !user.billingAddress ||
             addressKeys.every(
-                key =>
-                    user.billingAddress[key] ===
+                key => user.billingAddress[key] ===
                     user.shippingAddress?.[key]
             )
     );
 
     const totals = getTotals(items);
+
+    // Order submission
 
     async function placeOrder(event) {
         event.preventDefault();
@@ -141,38 +292,24 @@ function CheckoutForm({ user }) {
             ? { ...shippingAddress }
             : readAddress('billing');
 
-        if (
-            Object.values(shippingAddress).some(
-                value => value === ''
-            )
-        ) {
-            setError(
-                'Please complete all shipping address fields.'
-            );
-            return;
-        }
+        // Read card information
 
-        if (
-            Object.values(billingAddress).some(
-                value => value === ''
-            )
-        ) {
-            setError(
-                'Please complete all billing address fields.'
-            );
-            return;
-        }
+        const card_info = {
+            name: field('cardholder_name'),
+            number: field('card_number'),
+            expiry: field('card_expiry'),
+            cvv: field('card_cvv')
+        };
 
-        const postalCodePattern =
-            /^[A-Z]\d[A-Z] ?\d[A-Z]\d$/i;
+        // Validate checkout information
 
-        if (
-            !postalCodePattern.test(shippingAddress.postalCode) ||
-            !postalCodePattern.test(billingAddress.postalCode)
-        ) {
-            setError(
-                'Enter valid Canadian postal codes for shipping and billing.'
-            );
+        const validationError =
+            validateAddress(shippingAddress, 'shipping') ||
+            validateAddress(billingAddress, 'billing') ||
+            validateCard(card_info);
+
+        if (validationError) {
+            setError(validationError);
             return;
         }
 
@@ -181,23 +318,29 @@ function CheckoutForm({ user }) {
             return;
         }
 
+        // Check authentication
+
         const token = localStorage.getItem('gloriosaToken');
 
         if (!token) {
-            setError(
-                'Please sign in before placing your order.'
-            );
+            setError('Please sign in before placing your order.');
             return;
         }
 
-        const paymentMethodId = field('paymentMethodId');
+        // Card authorization
+
+        const paymentMethodId =
+            card_info.number.endsWith(approvedCardEnding)
+                ? 'payment_approved'
+                : 'payment_declined';
+
+        // Prepare order information
 
         const orderData = {
             items: items.map(item => ({
                 productId: String(item.id),
                 quantity: Number(item.quantity)
             })),
-
             shippingAddress,
             billingAddress,
             paymentMethodId
@@ -218,8 +361,8 @@ function CheckoutForm({ user }) {
 
             const order = response.data.order;
 
-            // Convert the backend order into the format
-            // expected by the existing confirmation page.
+            // Prepare order confirmation
+
             const confirmation = {
                 ...order,
 
@@ -238,69 +381,74 @@ function CheckoutForm({ user }) {
                 billingAddress: order.billingAddress,
                 totals: order.totals,
                 placedAt: order.createdAt,
-                paymentMethod: 'Demo Credit/Debit Card'
+                paymentMethod: 'Credit/Debit Card'
             };
 
-            // Keep the confirmed order available for
-            // the existing confirmation page.
             saveConfirmation(confirmation);
-
-            // Clear the cart only after a successful order.
             saveCart([]);
 
-            navigate('/confirmation', {
-                replace: true
-            });
+            navigate('/confirmation', { replace: true });
 
         } catch (err) {
             const status = err.response?.status;
             const message = err.response?.data?.message;
 
-            if (status === 422) {
-                setError(
-                    'Credit Card Authorization Failed.'
-                );
-            } else if (status === 409) {
-                setError(
-                    message ||
-                    'Insufficient inventory. Please update your cart.'
-                );
-            } else if (status === 401) {
-                setError(
-                    'Your session has expired. Please sign in again.'
-                );
-            } else {
-                setError(
-                    message ||
-                    'Unable to confirm your order. Check your order history before trying again.'
-                );
+            switch (status) {
+                case 422:
+                    setError(
+                        'Credit Card Authorization Failed.'
+                    );
+                    break;
+
+                case 409:
+                    setError(
+                        message ||
+                        'Insufficient inventory. Please update your cart.'
+                    );
+                    break;
+
+                case 401:
+                    setError(
+                        'Your session has expired. Please sign in again.'
+                    );
+                    break;
+
+                default:
+                    setError(
+                        message ||
+                        'Unable to confirm your order. Check your order history before trying again.'
+                    );
             }
+
         } finally {
             setSubmitting(false);
         }
     }
 
+    // Empty cart
+
     if (items.length === 0) {
         return (
             <section className="container checkout-panel">
                 <h1>Place Order</h1>
-
                 <p>Your cart is empty.</p>
-
-                <Link to="/cart">
-                    Return to Cart
-                </Link>
+                <Link to="/cart">Return to Cart</Link>
             </section>
         );
     }
+
+    // Checkout layout
 
     return (
         <form
             className="container checkout-layout"
             onSubmit={placeOrder}
+            autoComplete="off"
         >
             <section className="checkout-panel">
                 <h1>Place Order</h1>
+
+                {/* Shipping Address */}
 
                 <fieldset
                     className="checkout-fields"
@@ -349,6 +497,8 @@ function CheckoutForm({ user }) {
                     </div>
                 </fieldset>
 
+                {/* Payment Method */}
+
                 <fieldset
                     className="checkout-fields checkout-payment"
                     disabled={submitting}
@@ -356,27 +506,42 @@ function CheckoutForm({ user }) {
                     <legend>Payment Method</legend>
 
                     <div className="checkout-card-fields">
-                        <label>
-                            Demo Credit/Debit Card
 
-                            <select
-                                name="paymentMethodId"
-                                defaultValue={
-                                    user.paymentMethodId === 'demo_declined'
-                                        ? 'demo_declined'
-                                        : 'demo_approved'
-                                }
-                                required
-                            >
-                                <option value="demo_approved">
-                                    Test card ending in 4242
-                                </option>
+                        {/* Default Payment Method */}
 
-                                <option value="demo_declined">
-                                    Test card that declines
-                                </option>
-                            </select>
-                        </label>
+                        {hasSavedCard && (
+                            <label className="checkout-billing-check">
+                                <input
+                                    type="checkbox"
+                                    checked={useDefaultPayment}
+                                    onChange={event => {
+                                        setUseDefaultPayment(
+                                            event.target.checked
+                                        );
+                                        setError('');
+                                    }}
+                                />
+                                Use default payment method
+                            </label>
+                        )}
+
+                        {/* Card Information */}
+
+                        <CardFields
+                            key={
+                                useDefaultPayment
+                                    ? 'saved-card'
+                                    : 'new-card'
+                            }
+                            card_info={
+                                useDefaultPayment
+                                    ? savedCard
+                                    : {}
+                            }
+                            useDefaultPayment={useDefaultPayment}
+                        />
+
+                        {/* Billing Address Checkbox */}
 
                         <label className="checkout-billing-check">
                             <input
@@ -388,9 +553,10 @@ function CheckoutForm({ user }) {
                                     )
                                 }
                             />
-
                             Billing address is the same as shipping address
                         </label>
+
+                        {/* Billing Address */}
 
                         <fieldset
                             className="checkout-billing-address"
@@ -407,6 +573,8 @@ function CheckoutForm({ user }) {
                     </div>
                 </fieldset>
             </section>
+
+            {/* Order Summary */}
 
             <aside className="checkout-panel">
                 <h2>Order Summary</h2>
@@ -432,14 +600,8 @@ function CheckoutForm({ user }) {
                         : 'Confirm Order'}
                 </button>
 
-                <details
-                    className="checkout-details"
-                    open
-                >
-                    <summary>
-                        Order Information
-                    </summary>
-
+                <details className="checkout-details" open>
+                    <summary>Order Information</summary>
                     <OrderItems items={items} />
                 </details>
 
@@ -454,25 +616,18 @@ function CheckoutForm({ user }) {
     );
 }
 
+// Authentication
+
 export default function PlaceOrder() {
     const { user, loading } = useAuth();
 
     if (loading) {
-        return (
-            <p role="status">
-                Checking sign-in status...
-            </p>
-        );
+        return <p role="status">Checking sign-in status...</p>;
     }
 
     if (!user) {
         return <Navigate to="/cart" replace />;
     }
 
-    return (
-        <CheckoutForm
-            key={user.id}
-            user={user}
-        />
-    );
+    return <CheckoutForm key={user.id} user={user} />;
 }

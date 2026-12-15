@@ -90,13 +90,13 @@ export async function placeOrder(req, res) {
         });
     }
 
-    if (body.paymentMethodId === "demo_declined") {
+    if (body.paymentMethodId === "payment_declined") {
         return res.status(422).json({
             message: "Credit Card Authorization Failed."
         });
     }
 
-    if (body.paymentMethodId !== "demo_approved") {
+    if (body.paymentMethodId !== "payment_approved") {
         return res.status(400).json({
             message: "Choose a valid demo payment method."
         });

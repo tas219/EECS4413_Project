@@ -5,10 +5,15 @@ import axios from "axios";
 import { useAuth } from "./AuthContext";
 import "./auth.css";
 
+// Constants
+
 const provinces = [
     "AB", "BC", "MB", "NB", "NL", "NS", "NT",
     "NU", "ON", "PE", "QC", "SK", "YT"
 ];
+
+const approvedCardEnding = "1234";
+const postalCodePattern = /^[A-Z]\d[A-Z] ?\d[A-Z]\d$/i;
 
 const addressFields = [
     {
@@ -38,6 +43,85 @@ const addressFields = [
         type: "tel"
     }
 ];
+
+// Input formatting
+
+function formatDigits(event, maxLength) {
+    event.target.value = event.target.value
+        .replace(/\D/g, "")
+        .slice(0, maxLength);
+}
+
+function formatExpiry(event) {
+    const digits = event.target.value
+        .replace(/\D/g, "")
+        .slice(0, 4);
+
+    event.target.value = digits.length > 2
+        ? `${digits.slice(0, 2)}/${digits.slice(2)}`
+        : digits;
+}
+
+// Card validation
+
+function validateCard(card_info) {
+    if (!card_info.name) {
+        return "Please enter the cardholder name.";
+    }
+
+    if (!/^\d{16}$/.test(card_info.number)) {
+        return "Card number must contain exactly 16 digits.";
+    }
+
+    if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(card_info.expiry)) {
+        return "Please enter a valid expiration date (MM/YY).";
+    }
+
+    const [month, year] = card_info.expiry
+        .split("/")
+        .map(Number);
+
+    const expiryDate = new Date(2000 + year, month, 1);
+
+    if (expiryDate <= new Date()) {
+        return "Your card has expired.";
+    }
+
+    if (!/^\d{3}$/.test(card_info.cvv)) {
+        return "CVV must contain exactly 3 digits.";
+    }
+
+    return "";
+}
+
+// Address validation
+
+function validateAddress(address, prefix) {
+    if (Object.values(address).some(value => value === "")) {
+        return `Please complete all fields for your ${prefix} address.`;
+    }
+
+    if (!provinces.includes(address.province)) {
+        return `Please select a valid ${prefix} province.`;
+    }
+
+    if (!postalCodePattern.test(address.postalCode)) {
+        return `Please enter a valid ${prefix} postal code.`;
+    }
+
+    return "";
+}
+
+function readAddress(form, prefix) {
+    return Object.fromEntries(
+        addressFields.map(({ key }) => [
+            key,
+            String(form.get(`${prefix}-${key}`) ?? "").trim()
+        ])
+    );
+}
+
+// Address fields
 
 function AddressFields({ prefix, title, address }) {
     return (
@@ -93,16 +177,79 @@ function AddressFields({ prefix, title, address }) {
     );
 }
 
-function readAddress(form, prefix) {
-    return Object.fromEntries(
-        addressFields.map(({ key }) => [
-            key,
-            String(
-                form.get(`${prefix}-${key}`) ?? ""
-            ).trim()
-        ])
+// Card information fields
+
+function CardFields({ user }) {
+    const card_info = user.card_info ?? {};
+
+    return (
+        <fieldset>
+            <legend>Default Payment Method</legend>
+
+            <label htmlFor="cardholder_name">
+                Cardholder Name
+            </label>
+
+            <input
+                id="cardholder_name"
+                name="cardholder_name"
+                type="text"
+                defaultValue={card_info.name ?? ""}
+                placeholder="Name on card"
+                autoComplete="off"
+            />
+
+            <label htmlFor="card_number">
+                Card Number
+            </label>
+
+            <input
+                id="card_number"
+                name="card_number"
+                type="text"
+                inputMode="numeric"
+                defaultValue={card_info.number ?? ""}
+                placeholder="1234567890121234"
+                maxLength={16}
+                autoComplete="off"
+                onChange={event => formatDigits(event, 16)}
+            />
+
+            <label htmlFor="card_expiry">
+                Expiration Date
+            </label>
+
+            <input
+                id="card_expiry"
+                name="card_expiry"
+                type="text"
+                inputMode="numeric"
+                defaultValue={card_info.expiry ?? ""}
+                placeholder="MM/YY"
+                maxLength={5}
+                autoComplete="off"
+                onChange={formatExpiry}
+            />
+
+            <label htmlFor="card_cvv">
+                CVV
+            </label>
+
+            <input
+                id="card_cvv"
+                name="card_cvv"
+                type="password"
+                inputMode="numeric"
+                placeholder="123"
+                maxLength={3}
+                autoComplete="off"
+                onChange={event => formatDigits(event, 3)}
+            />
+        </fieldset>
     );
 }
+
+// Account form
 
 function AccountForm({ user }) {
     const { setUser, logout } = useAuth();
@@ -112,6 +259,8 @@ function AccountForm({ user }) {
     const [success, setSuccess] = useState("");
     const [busy, setBusy] = useState(false);
     const [formVersion, setFormVersion] = useState(0);
+
+    // Update account
 
     async function handleUpdate(event) {
         event.preventDefault();
@@ -126,23 +275,68 @@ function AccountForm({ user }) {
         const field = name =>
             String(form.get(name) ?? "").trim();
 
+        // Read card information
+
+        const card_info = {
+            name: field("cardholder_name"),
+            number: field("card_number"),
+            expiry: field("card_expiry"),
+            cvv: field("card_cvv")
+        };
+
+        const savedCard = user.card_info ?? {};
+
+        // Check whether card information has changed
+
+        const hasCardInfo =
+            card_info.name !== (savedCard.name ?? "") ||
+            card_info.number !== (savedCard.number ?? "") ||
+            card_info.expiry !== (savedCard.expiry ?? "") ||
+            Boolean(card_info.cvv);
+
+        // Validate updated card information
+
+        if (hasCardInfo) {
+            const cardError = validateCard(card_info);
+
+            if (cardError) {
+                setError(cardError);
+                return;
+            }
+        }
+
+        // Determine payment method
+
+        const paymentMethodId = hasCardInfo
+            ? (
+                card_info.number.endsWith(approvedCardEnding)
+                    ? "payment_approved"
+                    : "payment_declined"
+            )
+            : (user.paymentMethodId ?? "payment_approved");
+
+        // Prepare account information
+
         const profile = {
             firstName: field("firstName"),
             lastName: field("lastName"),
             email: field("email").toLowerCase(),
-
-            shippingAddress: readAddress(
-                form,
-                "shipping"
-            ),
-
-            billingAddress: readAddress(
-                form,
-                "billing"
-            ),
-
-            paymentMethodId: field("paymentMethodId")
+            shippingAddress: readAddress(form, "shipping"),
+            billingAddress: readAddress(form, "billing"),
+            paymentMethodId
         };
+
+        // Include updated card information
+
+        if (hasCardInfo) {
+            profile.card_info = {
+                name: card_info.name,
+                number: card_info.number,
+                expiry: card_info.expiry
+            };
+        }
+
+        // Validate personal information
 
         if (
             !profile.firstName ||
@@ -155,44 +349,21 @@ function AccountForm({ user }) {
             return;
         }
 
-        const postalCodePattern =
-            /^[A-Z]\d[A-Z] ?\d[A-Z]\d$/i;
+        // Validate shipping and billing addresses
 
-        for (const prefix of ["shipping", "billing"]) {
-            const address = profile[`${prefix}Address`];
+        const addressError =
+            validateAddress(profile.shippingAddress, "shipping") ||
+            validateAddress(profile.billingAddress, "billing");
 
-            if (
-                Object.values(address).some(
-                    value => value === ""
-                )
-            ) {
-                setError(
-                    `Please complete all fields for your ${prefix} address.`
-                );
-                return;
-            }
-
-            if (!provinces.includes(address.province)) {
-                setError(
-                    `Please select a valid ${prefix} province.`
-                );
-                return;
-            }
-
-            if (
-                !postalCodePattern.test(
-                    address.postalCode
-                )
-            ) {
-                setError(
-                    `Please enter a valid ${prefix} postal code.`
-                );
-                return;
-            }
+        if (addressError) {
+            setError(addressError);
+            return;
         }
 
+        // Validate payment method
+
         if (
-            !["demo_approved", "demo_declined"].includes(
+            !["payment_approved", "payment_declined"].includes(
                 profile.paymentMethodId
             )
         ) {
@@ -200,9 +371,9 @@ function AccountForm({ user }) {
             return;
         }
 
-        const token = localStorage.getItem(
-            "gloriosaToken"
-        );
+        // Check authentication
+
+        const token = localStorage.getItem("gloriosaToken");
 
         if (!token) {
             logout();
@@ -213,6 +384,8 @@ function AccountForm({ user }) {
         setBusy(true);
 
         try {
+            // Save account information
+
             const response = await axios.put(
                 "/api/auth/me",
                 profile,
@@ -225,33 +398,39 @@ function AccountForm({ user }) {
 
             const updatedUser = response.data.user;
 
+            // Update the authenticated user
+
             setUser(updatedUser);
 
-            setFormVersion(
-                version => version + 1
-            );
+            // Refresh form with saved information
+
+            setFormVersion(version => version + 1);
+
+            // Confirm card information was saved
+
+            const cardInfoSaved =
+                !hasCardInfo ||
+                (
+                    updatedUser.card_info?.name === card_info.name &&
+                    updatedUser.card_info?.number === card_info.number &&
+                    updatedUser.card_info?.expiry === card_info.expiry
+                );
 
             if (
-                updatedUser.paymentMethodId !==
-                profile.paymentMethodId
+                !cardInfoSaved ||
+                updatedUser.paymentMethodId !== profile.paymentMethodId
             ) {
-                setSuccess(
-                    "Profile updated, but the payment method was not saved."
+                setError(
+                    "Profile updated, but the card information was not saved."
                 );
             } else {
-                setSuccess(
-                    "Account updated successfully."
-                );
+                setSuccess("Account updated successfully.");
             }
 
         } catch (err) {
             if (err.response?.status === 401) {
                 logout();
-
-                navigate("/login", {
-                    replace: true
-                });
-
+                navigate("/login", { replace: true });
                 return;
             }
 
@@ -265,17 +444,17 @@ function AccountForm({ user }) {
         }
     }
 
+    // Sign out
+
     function handleLogout() {
         logout();
-
-        navigate("/", {
-            replace: true
-        });
+        navigate("/", { replace: true });
     }
+
+    // Account layout
 
     return (
         <div className="auth-page">
-
             <div className="auth-card signup-card">
 
                 <CircleUserRound
@@ -290,7 +469,10 @@ function AccountForm({ user }) {
                 <form
                     key={formVersion}
                     onSubmit={handleUpdate}
+                    autoComplete="off"
                 >
+
+                    {/* Personal Information */}
 
                     <fieldset>
                         <legend>Personal Information</legend>
@@ -331,8 +513,9 @@ function AccountForm({ user }) {
                             defaultValue={user.email}
                             required
                         />
-
                     </fieldset>
+
+                    {/* Shipping Address */}
 
                     <AddressFields
                         prefix="shipping"
@@ -340,49 +523,19 @@ function AccountForm({ user }) {
                         address={user.shippingAddress}
                     />
 
+                    {/* Billing Address */}
+
                     <AddressFields
                         prefix="billing"
                         title="Default Billing Address"
                         address={user.billingAddress}
                     />
 
-                    <fieldset>
+                    {/* Card Information */}
 
-                        <legend>
-                            Default Payment Method
-                        </legend>
+                    <CardFields user={user} />
 
-                        <label htmlFor="paymentMethodId">
-                            Saved Credit Card
-                        </label>
-
-                        <select
-                            id="paymentMethodId"
-                            name="paymentMethodId"
-                            defaultValue={
-                                user.paymentMethodId ??
-                                "demo_approved"
-                            }
-                            required
-                        >
-
-                            <option value="demo_approved">
-                                Test Card ending in 4242
-                            </option>
-
-                            <option value="demo_declined">
-                                Test Card — Authorization Declined
-                            </option>
-
-                        </select>
-
-                        <p>
-                            This website uses simulated
-                            credit card payments.
-                            No real charges will be made.
-                        </p>
-
-                    </fieldset>
+                    {/* Status Messages */}
 
                     {error && (
                         <p
@@ -410,6 +563,8 @@ function AccountForm({ user }) {
 
                 </form>
 
+                {/* Purchase History */}
+
                 <section aria-labelledby="history-heading">
 
                     <h3 id="history-heading">
@@ -427,6 +582,8 @@ function AccountForm({ user }) {
 
                 </section>
 
+                {/* Sign Out */}
+
                 <button
                     type="button"
                     onClick={handleLogout}
@@ -437,10 +594,11 @@ function AccountForm({ user }) {
                 </button>
 
             </div>
-
         </div>
     );
 }
+
+// Authentication
 
 export default function Account() {
     const { user, loading } = useAuth();

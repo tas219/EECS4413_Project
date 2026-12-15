@@ -396,7 +396,7 @@ function AdminDashboard() {
             },
 
             paymentMethodId:
-                customer.paymentMethodId ?? "demo_approved"
+                customer.paymentMethodId ?? "payment_approved"
         });
     }
 
@@ -601,9 +601,8 @@ function AdminDashboard() {
     const stockAlertCount = stockAlertProducts.length;
 
     const filteredProducts = products.filter(product =>
-        `${product.name} ${product.brandId?.name || ""} ${
-            product.categoryId?.name || ""
-        }`
+        `${product.name} ${product.brandId?.name || ""} ${product.categoryId?.name || ""
+            }`
             .toLowerCase()
             .includes(search.toLowerCase())
     );
@@ -701,13 +700,13 @@ function AdminDashboard() {
 
                         {(activePage === "Overview" ||
                             activePage === "Products") && (
-                            <button
-                                className="admin-primary"
-                                onClick={openProductForm}
-                            >
-                                + Add Product
-                            </button>
-                        )}
+                                <button
+                                    className="admin-primary"
+                                    onClick={openProductForm}
+                                >
+                                    + Add Product
+                                </button>
+                            )}
 
                         {activePage === "Inventory" && (
                             <button
@@ -1332,11 +1331,11 @@ function AdminDashboard() {
                                                     })
                                                 }
                                             >
-                                                <option value="demo_approved">
+                                                <option value="payment_approved">
                                                     Test Card ending in 4242
                                                 </option>
 
-                                                <option value="demo_declined">
+                                                <option value="payment_declined">
                                                     Test Card — Authorization Declined
                                                 </option>
                                             </select>

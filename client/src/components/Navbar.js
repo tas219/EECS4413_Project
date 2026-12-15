@@ -1,55 +1,60 @@
-
 import React, { useEffect, useState } from "react";
 import { NavLink } from "react-router-dom";
 
 const Navbar = () => {
-  const [categories, setCategories] = useState([]);
+    const [categories, setCategories] = useState([]);
 
-  useEffect(() => {
-    const fetchCategories = async () => {
-      try {
-        const response = await fetch("/api/categories");
+    useEffect(() => {
+        const fetchCategories = async () => {
+            try {
+                const response = await fetch("/api/categories");
 
-        if (!response.ok) {
-          throw new Error("Failed to fetch categories");
-        }
+                if (!response.ok) {
+                    throw new Error("Failed to fetch categories");
+                }
 
-        const data = await response.json();
-        setCategories(data);
-      } catch (error) {
-        console.error("Error fetching categories:", error);
-      }
-    };
+                const data = await response.json();
+                setCategories(data);
 
-    fetchCategories();
-  }, []);
+            } catch (error) {
+                console.error("Error fetching categories:", error);
+            }
+        };
 
-  return (
-    <nav className="main-nav">
-      <ul className="container main-nav__list">
-        {categories.map((category) => (
-          <li key={category._id}>
-            <NavLink
-              to={`/category/${category._id}`}
-              className="main-nav__link"
-            >
-              {category.name}
-            </NavLink>
-          </li>
-        ))}
+        fetchCategories();
+    }, []);
 
-        {/* Best Sellers is not a category */}
-        <li>
-          <NavLink
-            to="/bestsellers"
-            className="main-nav__link main-nav__link--accent"
-          >
-            Best Sellers
-          </NavLink>
-        </li>
-      </ul>
-    </nav>
-  );
+    return (
+        <nav className="main-nav">
+            <ul className="container main-nav__list">
+
+                {/* Product Categories */}
+
+                {categories.map(category => (
+                    <li key={category._id}>
+                        <NavLink
+                            to={`/category/${category._id}`}
+                            className="main-nav__link"
+                        >
+                            {category.name}
+                        </NavLink>
+                    </li>
+                ))}
+
+                {/* Best Sellers */}
+
+                <li>
+                    <NavLink
+                        to="/bestsellers"
+                        className="main-nav__link"
+                    >
+                        Best Sellers
+                    </NavLink>
+                </li>
+
+            </ul>
+        </nav>
+    );
 };
 
 export default Navbar;

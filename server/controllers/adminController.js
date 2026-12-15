@@ -7,8 +7,8 @@ const provinces = new Set([
 ]);
 
 const paymentMethods = new Set([
-    "demo_approved",
-    "demo_declined"
+    "payment_approved",
+    "payment_declined"
 ]);
 
 const addressFields = [
