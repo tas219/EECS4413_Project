@@ -249,6 +249,49 @@
     font-size: 0.8rem;
 }
 
+/* Show and Hide Password — All Authentication Pages */
+
+.auth-card .password-wrapper {
+    position: relative;
+    width: 100%;
+    margin-bottom: 15px;
+}
+
+.auth-card .password-wrapper input {
+    width: 100%;
+    padding-right: 65px;
+    margin-bottom: 0;
+    box-sizing: border-box;
+}
+
+.auth-card .password-wrapper button.password-toggle {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    color: var(--auth-accent);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0;
+    margin: 0;
+    width: auto;
+    height: auto;
+    box-shadow: none;
+}
+
+.auth-card .password-wrapper button.password-toggle:hover {
+    background: transparent;
+    color: #82104c;
+}
+
+.auth-card .password-wrapper button.password-toggle:focus-visible {
+    outline: 2px solid var(--auth-accent);
+    outline-offset: 4px;
+}
+
 @media (max-width: 560px) {
     .auth-card {
         border-radius: 16px;
