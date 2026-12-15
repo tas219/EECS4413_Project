@@ -1,13 +1,17 @@
 import bcrypt from "bcryptjs";
+import { randomBytes, createHash } from "node:crypto";
 
 import {
     findByEmail,
     findByEmailWithPassword,
     createUser,
-    updateUser
+    updateUser,
+    savePasswordResetToken,
+    resetPasswordWithToken
 } from "../dao/authDAO.js";
 
 import { signToken } from "../middleware/auth.js";
+import { sendPasswordReset } from "../services/emailService.js";
 
 const provinces = new Set([
     "AB", "BC", "MB", "NB", "NL", "NS", "NT",
@@ -414,6 +418,144 @@ export const updateCurrentUser = async (req, res) => {
 
         return res.status(500).json({
             message: "Unable to update account."
+        });
+    }
+};
+
+// Request a password reset email.
+export const forgotPassword = async (req, res) => {
+    try {
+        const { email } = req.body ?? {};
+
+        if (
+            !isNonBlankString(email) ||
+            !isValidEmail(email.trim())
+        ) {
+            return res.status(400).json({
+                message: "Please enter a valid email address."
+            });
+        }
+
+        const normalizedEmail = email.trim().toLowerCase();
+
+        const successMessage =
+            "If an account exists with this email, a password reset link will be sent.";
+
+        const user = await findByEmail(normalizedEmail);
+
+        if (!user) {
+            return res.status(200).json({
+                message: successMessage
+            });
+        }
+
+        // Generate a secure random token.
+        const token = randomBytes(32).toString("hex");
+
+        // Only store the hashed token in MongoDB.
+        const tokenHash = createHash("sha256")
+            .update(token)
+            .digest("hex");
+
+        // Token expires after 15 minutes.
+        const expiresAt = new Date(
+            Date.now() + 15 * 60 * 1000
+        );
+
+        const clientUrl = process.env.CLIENT_URL;
+
+        if (!clientUrl) {
+            throw new Error("Missing CLIENT_URL configuration.");
+        }
+
+        const resetLink = new URL(
+            "/forgot-password",
+            clientUrl
+        );
+
+        resetLink.searchParams.set("token", token);
+
+        await savePasswordResetToken(
+            user._id,
+            tokenHash,
+            expiresAt
+        );
+
+        // Send the password reset email.
+        sendPasswordReset(user, resetLink.toString())
+            .catch(() => {
+                console.error("Password reset email failed.");
+            });
+
+        return res.status(200).json({
+            message: successMessage
+        });
+
+    } catch (error) {
+        console.error("Password reset request failed.");
+
+        return res.status(500).json({
+            message: "Unable to process password reset."
+        });
+    }
+};
+
+// Reset the password using the emailed token.
+export const resetPassword = async (req, res) => {
+    try {
+        const { token, password } = req.body ?? {};
+
+        if (
+            typeof token !== "string" ||
+            !/^[a-f0-9]{64}$/.test(token)
+        ) {
+            return res.status(400).json({
+                message: "Invalid password reset link."
+            });
+        }
+
+        if (
+            !isNonBlankString(password) ||
+            password.length < 8 ||
+            Buffer.byteLength(password) > 72
+        ) {
+            return res.status(400).json({
+                message:
+                    "Password must be at least 8 characters and at most 72 bytes."
+            });
+        }
+
+        const tokenHash = createHash("sha256")
+            .update(token)
+            .digest("hex");
+
+        // Securely hash the new password.
+        const passwordHash = await bcrypt.hash(
+            password,
+            12
+        );
+
+        const user = await resetPasswordWithToken(
+            tokenHash,
+            passwordHash
+        );
+
+        if (!user) {
+            return res.status(400).json({
+                message:
+                    "This password reset link is invalid or has expired."
+            });
+        }
+
+        return res.status(200).json({
+            message: "Password reset successfully. You can now log in."
+        });
+
+    } catch (error) {
+        console.error("Password reset failed.");
+
+        return res.status(500).json({
+            message: "Unable to reset password."
         });
     }
 };

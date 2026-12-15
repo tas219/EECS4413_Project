@@ -1,7 +1,6 @@
 import mongoose from "mongoose";
 
 // Address schema
-
 const addressSchema = new mongoose.Schema({
     address: {
         type: String,
@@ -28,7 +27,6 @@ const addressSchema = new mongoose.Schema({
 }, { _id: false });
 
 // Card information schema
-
 const cardInfoSchema = new mongoose.Schema({
     name: {
         type: String,
@@ -45,7 +43,6 @@ const cardInfoSchema = new mongoose.Schema({
 }, { _id: false });
 
 // User schema
-
 const userSchema = new mongoose.Schema({
     firstName: {
         type: String,
@@ -70,6 +67,18 @@ const userSchema = new mongoose.Schema({
     passwordHash: {
         type: String,
         required: true,
+        select: false
+    },
+
+    // Password reset token hash
+    resetPasswordToken: {
+        type: String,
+        select: false
+    },
+
+    // Password reset expiration
+    resetPasswordExpires: {
+        type: Date,
         select: false
     },
 
@@ -101,7 +110,6 @@ const userSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 // Return public user information
-
 userSchema.methods.toPublic = function () {
     return {
         id: this._id.toString(),
