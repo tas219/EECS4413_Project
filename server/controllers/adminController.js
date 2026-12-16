@@ -1,5 +1,7 @@
 import mongoose from "mongoose";
 import * as adminDAO from "../dao/adminDAO.js";
+import Product from "../models/Product.js";
+import { shopEvents, EVENTS } from "../events/shopEvents.js";
 
 const provinces = new Set([
     "AB", "BC", "MB", "NB", "NL", "NS", "NT",
@@ -214,6 +216,8 @@ export const addProduct = async (req, res) => {
             bestseller: bestseller === true
         });
 
+         shopEvents.emit(EVENTS.PRODUCT_CREATED, { _id: product._id, name: product.name });
+
         return res.status(201).json(product);
 
     } catch (error) {
@@ -243,6 +247,7 @@ export const updateStock = async (req, res) => {
             });
         }
 
+        const previous = await Product.findById(id).select("quantity").lean();
         const product = await adminDAO.updateStock(
             id,
             quantity
@@ -252,6 +257,10 @@ export const updateStock = async (req, res) => {
             return res.status(404).json({
                 message: "Product not found."
             });
+        }
+
+        if (previous && previous.quantity === 0 && quantity > 0) {
+        shopEvents.emit(EVENTS.PRODUCT_RESTOCKED, { _id: product._id, name: product.name });
         }
 
         return res.json(product);

@@ -1,6 +1,7 @@
 import Product from '../models/Product.js';
 import Brand from '../models/Brand.js';
 import mongoose from 'mongoose';
+import { shopEvents, EVENTS } from '../events/shopEvents.js';
 
 // Replaces brandId / categoryId (plain ids) with { _id, name } in responses.
 const populateFields = [
@@ -101,6 +102,7 @@ const createProduct = async (req, res) => {
         const product = await Product.create(req.body);
         // populate after saving so the response has the same shape as the GET routes
         await product.populate(populateFields);
+        shopEvents.emit(EVENTS.PRODUCT_CREATED, { _id: product._id, name: product.name });
         res.status(201).json(product);
     } catch (error) {
         console.error('Error creating product:', error);
