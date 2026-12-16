@@ -4,6 +4,7 @@ import axios from "axios";
 import { useAuth } from "../UserAccount/AuthContext";
 import AdminSidebar from "./AdminSidebar";
 import "./admin.css";
+import DiscountForm from '../../components/DiscountForm';
 
 const emptyProduct = {
     name: "",
@@ -663,7 +664,7 @@ function AdminDashboard() {
         Inventory: "Monitor stock levels and manage availability.",
         Customers: "View and manage customer accounts.",
         Orders: "View sales history and customer orders.",
-        Discounts: "Manage promotions and discount codes."
+        Discounts: "Manage discount codes and communications."
     };
 
     return (
@@ -1900,11 +1901,9 @@ function AdminDashboard() {
 
                     {activePage === "Discounts" && (
                         <section className="admin-panel">
-                            <h3>Discounts</h3>
-
-                            <div className="admin-empty">
-                                Coming soon.
-                            </div>
+                            <h3>Discount Communications</h3>
+                                <DiscountForm />
+                           
                         </section>
                     )}
 

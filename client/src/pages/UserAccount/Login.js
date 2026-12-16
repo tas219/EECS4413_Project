@@ -3,7 +3,6 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './AuthContext';
 import './auth.css';
 
-
 export default function Login() {
     const navigate = useNavigate();
     const { state } = useLocation();
@@ -16,6 +15,9 @@ export default function Login() {
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
 
+    // Password visibility
+    const [showPassword, setShowPassword] = useState(false);
+
     async function handleLogin(event) {
         event.preventDefault();
         setError('');
@@ -27,7 +29,9 @@ export default function Login() {
             if (user.role === 'admin') {
                 navigate('/admin', { replace: true });
             } else {
-                navigate(state?.returnTo || '/', { replace: true });
+                navigate(state?.returnTo || '/', {
+                    replace: true
+                });
             }
         } catch (err) {
             setError(
@@ -45,32 +49,63 @@ export default function Login() {
                 <h2>Sign In</h2>
 
                 {state?.registered && (
-                    <p role="status">Account created. Sign in to continue.</p>
+                    <p role="status">
+                        Account created. Sign in to continue.
+                    </p>
                 )}
 
                 <form onSubmit={handleLogin}>
                     <label htmlFor="email">Email</label>
+
                     <input
                         id="email"
                         type="email"
                         autoComplete="email"
                         value={email}
-                        onChange={event => setEmail(event.target.value)}
+                        onChange={event =>
+                            setEmail(event.target.value)
+                        }
                         required
                     />
 
                     <label htmlFor="password">Password</label>
-                    <input
-                        id="password"
-                        type="password"
-                        autoComplete="current-password"
-                        value={password}
-                        onChange={event => setPassword(event.target.value)}
-                        required
-                    />
+
+                    <div className="password-wrapper">
+                        <input
+                            id="password"
+                            type={showPassword ? 'text' : 'password'}
+                            autoComplete="current-password"
+                            value={password}
+                            onChange={event =>
+                                setPassword(event.target.value)
+                            }
+                            required
+                        />
+
+                        <button
+                            type="button"
+                            className="password-toggle"
+                            onClick={() =>
+                                setShowPassword(!showPassword)
+                            }
+                            aria-label={
+                                showPassword
+                                    ? 'Hide password'
+                                    : 'Show password'
+                            }
+                        >
+                            {showPassword ? 'Hide' : 'Show'}
+                        </button>
+                    </div>
 
                     {error && (
-                        <p role="alert" style={{ color: 'red', fontSize: '12px' }}>
+                        <p
+                            role="alert"
+                            style={{
+                                color: 'red',
+                                fontSize: '12px'
+                            }}
+                        >
                             {error}
                         </p>
                     )}
@@ -82,12 +117,18 @@ export default function Login() {
                     <div className="auth-links">
                         <Link
                             to="/signup"
-                            state={returnToCheckout ? { returnTo: '/checkout' } : undefined}
+                            state={
+                                returnToCheckout
+                                    ? { returnTo: '/checkout' }
+                                    : undefined
+                            }
                         >
                             Sign up here
                         </Link>
 
-                        <Link to="/forgot-password">Forgot Password?</Link>
+                        <Link to="/forgot-password">
+                            Forgot Password?
+                        </Link>
                     </div>
                 </form>
             </div>

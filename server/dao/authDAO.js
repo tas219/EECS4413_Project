@@ -64,3 +64,53 @@ export const updateUser = (
         }
     );
 };
+
+// Store a password reset token hash.
+export const savePasswordResetToken = (
+    userId,
+    tokenHash,
+    expiresAt
+) => {
+    return User.findByIdAndUpdate(
+        userId,
+        {
+            $set: {
+                resetPasswordToken: tokenHash,
+                resetPasswordExpires: expiresAt
+            }
+        },
+        {
+            new: true,
+            runValidators: true
+        }
+    );
+};
+
+// Reset password using a valid, unexpired token.
+// Remove the token so it cannot be used again.
+export const resetPasswordWithToken = (
+    tokenHash,
+    passwordHash
+) => {
+    return User.findOneAndUpdate(
+        {
+            resetPasswordToken: tokenHash,
+            resetPasswordExpires: {
+                $gt: new Date()
+            }
+        },
+        {
+            $set: {
+                passwordHash: passwordHash
+            },
+            $unset: {
+                resetPasswordToken: "",
+                resetPasswordExpires: ""
+            }
+        },
+        {
+            new: true,
+            runValidators: true
+        }
+    );
+};

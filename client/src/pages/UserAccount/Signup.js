@@ -121,6 +121,11 @@ function Signup() {
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
 
+    // Password visibility
+    const [showPassword, setShowPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] =
+        useState(false);
+
     const navigate = useNavigate();
     const { state } = useLocation();
 
@@ -293,31 +298,77 @@ function Signup() {
                         required
                     />
 
+                    {/* Password */}
                     <label htmlFor="password">
                         Password
                     </label>
 
-                    <input
-                        id="password"
-                        name="password"
-                        type="password"
-                        autoComplete="new-password"
-                        minLength={8}
-                        required
-                    />
+                    <div className="password-wrapper">
+                        <input
+                            id="password"
+                            name="password"
+                            type={
+                                showPassword
+                                    ? 'text'
+                                    : 'password'
+                            }
+                            autoComplete="new-password"
+                            minLength={8}
+                            required
+                        />
 
+                        <button
+                            type="button"
+                            className="password-toggle"
+                            onClick={() =>
+                                setShowPassword(!showPassword)
+                            }
+                            aria-label={
+                                showPassword
+                                    ? 'Hide password'
+                                    : 'Show password'
+                            }
+                        >
+                            {showPassword ? 'Hide' : 'Show'}
+                        </button>
+                    </div>
+
+                    {/* Confirm Password */}
                     <label htmlFor="confirmPassword">
                         Confirm Password
                     </label>
 
-                    <input
-                        id="confirmPassword"
-                        name="confirmPassword"
-                        type="password"
-                        autoComplete="new-password"
-                        minLength={8}
-                        required
-                    />
+                    <div className="password-wrapper">
+                        <input
+                            id="confirmPassword"
+                            name="confirmPassword"
+                            type={
+                                showConfirmPassword
+                                    ? 'text'
+                                    : 'password'
+                            }
+                            autoComplete="new-password"
+                            minLength={8}
+                            required
+                        />
+
+                        <button
+                            type="button"
+                            className="password-toggle"
+                            onClick={() =>
+                                setShowConfirmPassword(
+                                    !showConfirmPassword
+                                )
+                            }
+                            aria-label={
+                                showConfirmPassword
+                                    ? 'Hide confirmation password'
+                                    : 'Show confirmation password'
+                            }
+                        >
+                            {showConfirmPassword ? 'Hide' : 'Show'}
+                        </button>
+                    </div>
 
                     <AddressFields
                         prefix="shipping"

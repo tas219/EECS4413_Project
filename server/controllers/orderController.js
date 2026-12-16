@@ -5,6 +5,8 @@ import {
     findCustomerOrder
 } from "../dao/orderDAO.js";
 
+import { sendOrderConfirmation } from "../services/emailService.js";
+
 const provinces = new Set([
     "AB", "BC", "MB", "NB", "NL", "NS", "NT",
     "NU", "ON", "PE", "QC", "SK", "YT"
@@ -116,7 +118,14 @@ export async function placeOrder(req, res) {
             items
         });
 
+        // Send confirmation email using EmailJS
+        // Only runs after successful payment and order creation
+        sendOrderConfirmation(order).catch(error => {
+            console.error("Confirmation email error:", error);
+        });
+
         return res.status(201).json({ order });
+
     } catch (error) {
         if (error.status === 409) {
             return res.status(409).json({ message: error.message });

@@ -1210,3 +1210,183 @@ experimental css features but I am a bit too lazy to make the buttons myself*/
     grid-template-columns: 1fr;
   }
 }
+
+.footer__stack {
+    position: relative;
+    padding: 0 clamp(16px, 4vw, 64px);
+}
+
+.footer__sparkle {
+    position: absolute;
+    width: 48px;
+    height: 48px;
+    filter: brightness(0) invert(1);
+    pointer-events: none;
+}
+
+.footer__sparkle--left {
+    left: 19%;
+    top: 16px;
+}
+
+.footer__sparkle--right {
+    left: 76%;
+    top: 96px;
+}
+
+.footer__copyright {
+    margin: 24px 0 0;
+    text-align: center;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.newsletter {
+    padding: 32px 0;
+    text-align: center;
+}
+
+.newsletter__title {
+    margin: 0 0 16px;
+    font-size: 36px;
+    font-weight: 700;
+    color: #ea3993;
+}
+
+.newsletter__text {
+    margin: 0 0 24px;
+    font-size: 16px;
+    color: #000;
+}
+
+.newsletter__button {
+    width: min(100%, 380px);
+    padding: 14px 24px;
+    background: #000;
+    color: #fff;
+    border: 0;
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: 18px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.newsletter__button:hover:not(:disabled) {
+    background: #333;
+}
+
+.newsletter__button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.newsletter__message {
+    margin: 12px 0 0;
+    font-size: 14px;
+    color: #ea3993;
+}
+
+.newsletter__button:hover:not(:disabled) {
+    background: var(--color-black);
+    color: var(--color-white);
+}
+
+.newsletter__button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.newsletter__message {
+    margin: 12px 0 0;
+    font-size: 14px;
+    color: var(--color-accent);
+}
+
+.discount-form {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 420px;
+    margin: 0;
+    padding: 24px 28px 28px;
+    box-sizing: border-box;
+    background: #fbe9f3;
+    border-radius: 24px;
+}
+
+.discount-form__title {
+    margin: 0 0 16px;
+    text-align: center;
+    font-size: 24px;
+    font-weight: 700;
+    color: #ea3993;
+}
+
+.discount-form label {
+    align-self: flex-start;
+    margin: 0 0 6px;
+    text-align: left;
+    font-size: 14px;
+    color: #000;
+}
+
+.discount-form input,
+.discount-form textarea {
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0 0 12px;
+    padding: 9px 10px;
+    background: #fff;
+    border: 1px solid #000;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 14px;
+    color: #000;
+}
+
+.discount-form textarea {
+    min-height: 90px;
+    resize: vertical;
+}
+
+.discount-form input:focus,
+.discount-form textarea:focus {
+    outline: 2px solid #ea3993;
+    outline-offset: 1px;
+}
+
+.discount-form__button {
+    width: 100%;
+    margin-top: 8px;
+    padding: 11px;
+    background: #000;
+    color: #fff;
+    border: 0;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.discount-form__button:hover:not(:disabled) {
+    background: #333;
+}
+
+.discount-form__button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.discount-form__error {
+    margin: 0 0 8px;
+    color: #b00020;
+    font-size: 14px;
+}
+
+.discount-form__status {
+    margin: 0 0 8px;
+    color: #ea3993;
+    font-size: 14px;
+}
