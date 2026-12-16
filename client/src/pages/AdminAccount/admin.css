@@ -232,7 +232,7 @@
 
 .admin-panel h3 {
     font-size: 16px;
-    margin-bottom: 15px;
+    margin-bottom: 8px;
 }
 
 .admin-panel-heading {
@@ -596,4 +596,12 @@
 
 .admin-stock-input {
     width: 90px;
+}
+
+.admin-panel .discount-form {
+    margin: 0;
+}
+
+.admin-layout .discount-form__title {
+    margin: 0 0 16px;
 }
