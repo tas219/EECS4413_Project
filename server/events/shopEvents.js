@@ -6,7 +6,7 @@ import { EventEmitter } from "node:events";
 export const EVENTS = {
     PRODUCT_CREATED: "product:created",
     PRODUCT_RESTOCKED: "product:restocked",
-    DISCOUNT_SENT: "discount:sent"
+    COMMUNICATION_SENT: "communication:sent"
 };
 
 export const shopEvents = new EventEmitter();

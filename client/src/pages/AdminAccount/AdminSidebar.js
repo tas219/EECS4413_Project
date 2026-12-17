@@ -10,7 +10,7 @@ const menuItems = [
     { name: "Products", icon: "◇" },
     { name: "Inventory", icon: "◇" },
     { name: "Customers", icon: "◇" },
-    { name: "Discounts", icon: "◇" },
+    { name: "Communications", icon: "◇" },
 ];
 
 function AdminSidebar({ activePage, setActivePage }) {
