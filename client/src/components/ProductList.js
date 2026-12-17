@@ -4,7 +4,7 @@ import SortMenu from "./SortMenu";
 import FilterMenu from "./FilterMenu";
 import { buildOptions, toggleSelection, applyFilters } from "../utils/filterUtils";
 
-const PRODUCTS_PER_PAGE = 10;
+const PRODUCTS_PER_PAGE = 12;
 const NO_FILTERS = { categories: [], brands: [] };
 
 const ProductList = ({ products = [], message = "" }) => {

@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback } from "react";
+import { statusLabels } from "../Orders/OrderDisplay";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Navigate } from "react-router-dom";
 import axios from "axios";
 import { useAuth } from "../UserAccount/AuthContext";
@@ -128,6 +129,39 @@ function AddressDisplay({ title, address }) {
     );
 }
 
+// Sales Performance
+function SalesPerformance({ days, onView }) {
+    const revenue = days.reduce((sum, day) => sum + day.revenueCents, 0);
+    const count = days.reduce((sum, day) => sum + day.orders, 0);
+    const maximum = Math.max(100, ...days.map(day => day.revenueCents));
+    return (
+        <section className="admin-panel admin-sales-chart">
+            <div className="admin-panel-heading">
+                <h3>Sales performance</h3>
+                <span>Last 7 days (UTC)</span>
+            </div>
+            <div className="admin-order-summary">
+                <div className="admin-order-summary-card"><span>Total revenue (Last 7 days)</span><strong>{money(revenue)}</strong></div>
+                <div className="admin-order-summary-card"><span>Total orders</span><strong>{count}</strong></div>
+            </div>
+            {days.length ? (
+                <div className="admin-chart-bars" aria-label="Daily sales revenue">
+                    {days.map(day => (
+                        <div className="admin-chart-day" key={day.date}>
+                            <span>{money(day.revenueCents)}</span>
+                            <div className="admin-chart-track">
+                                <div className="admin-chart-bar" style={{ height: `${day.revenueCents / maximum * 100}%` }} />
+                            </div>
+                            <span>{new Date(day.date + "T00:00:00Z").toLocaleDateString("en-CA", { weekday: "short", timeZone: "UTC" })}</span>
+                        </div>
+                    ))}
+                </div>
+            ) : <p>Sales data unavailable.</p>}
+            <button className="admin-primary" onClick={onView}>View Sales History</button>
+        </section>
+    );
+}
+
 function AdminDashboard() {
     const { user, loading, logout } = useAuth();
 
@@ -139,6 +173,17 @@ function AdminDashboard() {
     const [orders, setOrders] = useState([]);
 
     const [selectedOrder, setSelectedOrder] = useState(null);
+    const orderDetailsRef = useRef(null);
+    const selectedOrderNumber = selectedOrder?.orderNumber;
+
+    useEffect(() => {
+        if (selectedOrderNumber) {
+            orderDetailsRef.current?.scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+        }
+    }, [selectedOrderNumber]);
 
     const [orderFilters, setOrderFilters] = useState(emptyFilters);
     const [appliedFilters, setAppliedFilters] = useState(emptyFilters);
@@ -153,6 +198,7 @@ function AdminDashboard() {
         brands: []
     });
 
+    const [editingProduct, setEditingProduct] = useState(null);
     const [newProduct, setNewProduct] = useState(emptyProduct);
     const [showProductForm, setShowProductForm] = useState(false);
 
@@ -188,7 +234,7 @@ function AdminDashboard() {
         );
     }, [logout]);
 
-    // Load dashboard information.
+    // Load dashboard information
     const loadData = useCallback(async () => {
         try {
             const config = authHeaders();
@@ -230,7 +276,7 @@ function AdminDashboard() {
         }
     }, [user, loading, loadData]);
 
-    // Load sales history.
+    // Load sales history
     const loadOrders = useCallback(
         async (filters = emptyFilters, page = 0) => {
             setOrderLoading(true);
@@ -281,7 +327,25 @@ function AdminDashboard() {
         [authHeaders, handleError]
     );
 
-    // Switch dashboard sections.
+    async function updateOrderStatus(order, status) {
+        if (busy || order.status === status) return;
+        setBusy(true); setError(""); setMessage("");
+        try {
+            const { data } = await axios.patch(`/api/admin/orders/${encodeURIComponent(order.orderNumber)}/status`, { status }, authHeaders());
+            setOrders(previous => previous.map(item => item.orderNumber === data.orderNumber ? { ...item, status: data.status } : item));
+            setSelectedOrder(previous => previous?.orderNumber === data.orderNumber ? { ...previous, status: data.status } : previous);
+            setMessage("Order status updated successfully.");
+            await loadData();
+        } catch (err) { handleError(err); } finally { setBusy(false); }
+    }
+
+    function statusSelect(order) {
+        return <select className="admin-status-select" aria-label={`Status for order ${order.orderNumber}`} value={order.status} disabled={busy} onChange={e => updateOrderStatus(order, e.target.value)}>
+            {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>;
+    }
+
+    // Switch dashboard sections
     function changePage(page) {
         setActivePage(page);
         setSearch("");
@@ -290,6 +354,7 @@ function AdminDashboard() {
         setStockFilter("all");
         setEditingCustomer(null);
         setShowProductForm(false);
+        setEditingProduct(null);
         setNewProduct(emptyProduct);
         setSelectedOrder(null);
         setShowSalesFilters(false);
@@ -306,7 +371,7 @@ function AdminDashboard() {
         setShowProductForm(true);
     }
 
-    // Add a new product.
+    // Add a new product
     async function handleAddProduct(e) {
         e.preventDefault();
 
@@ -317,8 +382,8 @@ function AdminDashboard() {
         setMessage("");
 
         try {
-            await axios.post(
-                "/api/admin/products",
+            await axios[editingProduct ? "patch" : "post"](
+                editingProduct ? `/api/admin/products/${editingProduct}` : "/api/admin/products",
                 {
                     ...newProduct,
                     price: Number(newProduct.price),
@@ -329,7 +394,8 @@ function AdminDashboard() {
 
             setNewProduct(emptyProduct);
             setShowProductForm(false);
-            setMessage("Product added successfully.");
+            setEditingProduct(null);
+            setMessage(editingProduct ? "Product updated successfully." : "Product added successfully.");
 
             await loadData();
 
@@ -340,7 +406,7 @@ function AdminDashboard() {
         }
     }
 
-    // Update product stock.
+    // Update product stock
     async function handleUpdateStock(id) {
         if (busy) return;
 
@@ -378,7 +444,7 @@ function AdminDashboard() {
         }
     }
 
-    // Open a customer account.
+    // Open a customer account
     function openCustomer(customer) {
         setError("");
         setMessage("");
@@ -401,7 +467,7 @@ function AdminDashboard() {
         });
     }
 
-    // Update customer information.
+    // Update customer information
     async function handleUpdateCustomer(e) {
         e.preventDefault();
 
@@ -501,7 +567,7 @@ function AdminDashboard() {
         }
     }
 
-    // View a customer's purchase history.
+    // View a customer's purchase history
     function viewCustomerOrders(customerId) {
         const filters = {
             ...emptyFilters,
@@ -517,7 +583,7 @@ function AdminDashboard() {
         loadOrders(filters);
     }
 
-    // Apply sales filters.
+    // Apply sales filters
     function handleFilterOrders(e) {
         e.preventDefault();
 
@@ -540,7 +606,7 @@ function AdminDashboard() {
         loadOrders(emptyFilters);
     }
 
-    // Retrieve individual order details.
+    // Retrieve individual order details
     async function viewOrderDetails(orderNumber) {
         setError("");
         setBusy(true);
@@ -563,7 +629,7 @@ function AdminDashboard() {
         }
     }
 
-    // Protect administrator access.
+    // Protect administrator access
     if (loading) {
         return <p>Loading dashboard...</p>;
     }
@@ -576,7 +642,7 @@ function AdminDashboard() {
         return <Navigate to="/" replace />;
     }
 
-    // Inventory statistics.
+    // Inventory statistics
     const totalUnits = products.reduce(
         (total, product) => total + Number(product.quantity),
         0
@@ -594,7 +660,7 @@ function AdminDashboard() {
         product => product.quantity === 0
     ).length;
 
-    // Include both low-stock and out-of-stock products.
+    // Include both low-stock and out-of-stock products
     const stockAlertProducts = products
         .filter(product => product.quantity < 10)
         .sort((a, b) => a.quantity - b.quantity);
@@ -766,20 +832,7 @@ function AdminDashboard() {
 
                             <div className="admin-analytics">
 
-                                <section className="admin-panel">
-                                    <h3>Sales performance</h3>
-
-                                    <p>
-                                        View customer orders and sales history.
-                                    </p>
-
-                                    <button
-                                        className="admin-primary"
-                                        onClick={() => changePage("Orders")}
-                                    >
-                                        View Sales History
-                                    </button>
-                                </section>
+                                <SalesPerformance days={stats.salesByDay ?? []} onView={() => changePage("Orders")} />
 
                                 <section className="admin-panel">
 
@@ -858,7 +911,7 @@ function AdminDashboard() {
                             {showProductForm && (
                                 <section className="admin-panel">
 
-                                    <h3>Add new product</h3>
+                                    <h3>{editingProduct ? "Edit product" : "Add new product"}</h3>
 
                                     <form
                                         className="admin-form"
@@ -999,6 +1052,7 @@ function AdminDashboard() {
                                                 className="admin-secondary"
                                                 onClick={() => {
                                                     setShowProductForm(false);
+                                                    setEditingProduct(null);
                                                     setNewProduct(emptyProduct);
                                                 }}
                                             >
@@ -1014,6 +1068,7 @@ function AdminDashboard() {
 
                                 <div className="admin-panel-heading">
                                     <h3>All products ({products.length})</h3>
+
 
                                     <input
                                         className="admin-search"
@@ -1064,6 +1119,12 @@ function AdminDashboard() {
                                                     </td>
 
                                                     <td>
+                                                        <button className="admin-primary" onClick={() => {
+                                                            setEditingProduct(product._id);
+                                                            setNewProduct({ ...emptyProduct, ...Object.fromEntries(Object.keys(emptyProduct).map(key => [key, product[key] ?? emptyProduct[key]])), categoryId: product.categoryId?._id ?? product.categoryId ?? "", brandId: product.brandId?._id ?? product.brandId ?? "" });
+                                                            setShowProductForm(true);
+                                                            window.scrollTo({ top: 0, behavior: "smooth" });
+                                                        }}>Edit Product</button>
                                                         <button
                                                             className="admin-secondary"
                                                             onClick={() => {
@@ -1269,15 +1330,16 @@ function AdminDashboard() {
                                     <h3>Edit Customer Account</h3>
 
                                     <form
-                                        className="admin-form"
+                                        className="admin-form admin-customer-form"
                                         onSubmit={handleUpdateCustomer}
                                     >
+                                        <h4 className="admin-section-label">Personal Information</h4>
                                         {[
                                             ["firstName", "First Name"],
                                             ["lastName", "Last Name"],
                                             ["email", "Email"]
                                         ].map(([field, label]) => (
-                                            <label key={field}>
+                                            <label key={field} className={field === "email" ? "admin-full-width" : undefined}>
                                                 {label}
 
                                                 <input
@@ -1298,6 +1360,7 @@ function AdminDashboard() {
                                             </label>
                                         ))}
 
+                                        <h4 className="admin-section-label">Addresses</h4>
                                         <AddressFields
                                             title="Shipping Address"
                                             address={editingCustomer.shippingAddress}
@@ -1320,8 +1383,8 @@ function AdminDashboard() {
                                             }
                                         />
 
-                                        <label>
-                                            Saved Credit Card
+                                        <label className="admin-full-width">
+                                            Payment Method
 
                                             <select
                                                 value={editingCustomer.paymentMethodId}
@@ -1333,11 +1396,11 @@ function AdminDashboard() {
                                                 }
                                             >
                                                 <option value="payment_approved">
-                                                    Test Card ending in 4242
+                                                    Approved
                                                 </option>
 
                                                 <option value="payment_declined">
-                                                    Test Card — Authorization Declined
+                                                    Declined
                                                 </option>
                                             </select>
                                         </label>
@@ -1486,7 +1549,7 @@ function AdminDashboard() {
 
                                 {showSalesFilters && (
                                     <form
-                                        className="admin-form"
+                                        className="admin-form admin-sales-filters"
                                         onSubmit={handleFilterOrders}
                                     >
                                         <label>
@@ -1601,9 +1664,9 @@ function AdminDashboard() {
                                 )}
 
                                 {activeFilterCount > 0 && (
-                                    <div className="admin-form-actions">
+                                    <div className="admin-active-filters">
 
-                                        <span>
+                                        <span className="admin-filter-count">
                                             {activeFilterCount} active{" "}
                                             {activeFilterCount === 1
                                                 ? "filter"
@@ -1611,7 +1674,7 @@ function AdminDashboard() {
                                         </span>
 
                                         <button
-                                            className="admin-text-button"
+                                            className="admin-secondary"
                                             disabled={orderLoading || busy}
                                             onClick={clearSalesFilters}
                                         >
@@ -1625,26 +1688,16 @@ function AdminDashboard() {
                                     <p>Loading orders...</p>
                                 ) : (
                                     <>
-                                        <p>
-                                            Orders on this page: {orders.length}
-                                        </p>
-
-                                        <p>
-                                            Order total on this page:{" "}
-
-                                            <strong>
-                                                {money(
-                                                    orders.reduce(
-                                                        (sum, order) =>
-                                                            sum +
-                                                            Number(
-                                                                order.totals?.totalCents ?? 0
-                                                            ),
-                                                        0
-                                                    )
-                                                )}
-                                            </strong>
-                                        </p>
+                                        <div className="admin-order-summary">
+                                            <div className="admin-order-summary-card">
+                                                <span>Orders on this page</span>
+                                                <strong>{orders.length}</strong>
+                                            </div>
+                                            <div className="admin-order-summary-card">
+                                                <span>Order total on this page</span>
+                                                <strong>{money(orders.reduce((sum, order) => sum + Number(order.totals?.totalCents ?? 0), 0))}</strong>
+                                            </div>
+                                        </div>
 
                                         <div className="admin-table-wrapper">
 
@@ -1684,7 +1737,7 @@ function AdminDashboard() {
                                                                 {formatDate(order.createdAt)}
                                                             </td>
 
-                                                            <td>{order.status}</td>
+                                                            <td>{statusSelect(order)}</td>
 
                                                             <td>
                                                                 {money(
@@ -1765,7 +1818,11 @@ function AdminDashboard() {
                             {/* INDIVIDUAL ORDER DETAILS */}
 
                             {selectedOrder && (
-                                <section className="admin-panel">
+                                <section
+                                    className="admin-panel"
+                                    ref={orderDetailsRef}
+                                    style={{ scrollMarginTop: "24px" }}
+                                >
 
                                     <div className="admin-panel-heading">
 
@@ -1800,7 +1857,7 @@ function AdminDashboard() {
 
                                     <p>
                                         <strong>Status:</strong>{" "}
-                                        {selectedOrder.status}
+                                        {statusSelect(selectedOrder)}
                                     </p>
 
                                     <AddressDisplay
