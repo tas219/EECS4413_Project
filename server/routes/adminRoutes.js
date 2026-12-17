@@ -14,7 +14,8 @@ import {
     getCustomers,
     updateCustomer,
     getSalesOrders,
-    getSalesOrder
+    getSalesOrder,
+    updateOrderStatus
 } from "../controllers/adminController.js";
 
 const router = express.Router();
@@ -29,6 +30,7 @@ router.get("/dashboard", getDashboard);
 router.get("/products", getProducts);
 router.get("/product-options", getProductOptions);
 router.post("/products", addProduct);
+router.patch("/products/:id", addProduct);
 router.patch("/products/:id/stock", updateStock);
 
 // Customers
@@ -38,5 +40,6 @@ router.patch("/customers/:id", updateCustomer);
 // Sales history and order details
 router.get("/orders", getSalesOrders);
 router.get("/orders/:orderNumber", getSalesOrder);
+router.patch("/orders/:orderNumber/status", updateOrderStatus);
 
 export default router;

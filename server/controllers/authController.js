@@ -157,6 +157,51 @@ export const signup = async (req, res) => {
             });
         }
 
+        // Validate card information submitted during signup.
+        let cardInfo;
+
+        if (body.card_info !== undefined) {
+            const {
+                name,
+                number,
+                expiry
+            } = body.card_info ?? {};
+
+            if (
+                !isNonBlankString(name) ||
+                typeof number !== "string" ||
+                !/^\d{16}$/.test(number) ||
+                typeof expiry !== "string" ||
+                !/^(0[1-9]|1[0-2])\/\d{2}$/.test(expiry)
+            ) {
+                return res.status(400).json({
+                    message: "Invalid card information."
+                });
+            }
+
+            const [month, year] =
+                expiry.split("/").map(Number);
+
+            const expiryDate = new Date(
+                2000 + year,
+                month,
+                1
+            );
+
+            if (expiryDate <= new Date()) {
+                return res.status(400).json({
+                    message: "Your card has expired."
+                });
+            }
+
+            // Never store the CVV.
+            cardInfo = {
+                name: name.trim(),
+                number,
+                expiry
+            };
+        }
+
         const existingUser = await findByEmail(
             normalizedEmail
         );
@@ -181,7 +226,20 @@ export const signup = async (req, res) => {
             role: "customer",
             shippingAddress,
             billingAddress,
-            paymentMethodId
+
+            // Use the same simulated payment logic as checkout.
+            paymentMethodId: cardInfo
+                ? (
+                    cardInfo.number.endsWith("1234")
+                        ? "payment_approved"
+                        : "payment_declined"
+                )
+                : paymentMethodId,
+
+            ...(cardInfo
+                ? { card_info: cardInfo }
+                : {}
+            )
         });
 
         return res.status(201).json({
@@ -339,10 +397,13 @@ export const updateCurrentUser = async (req, res) => {
                 body.paymentMethodId;
         }
 
-        // Validate and save payment information.
-
+        // Validate and save updated card information.
         if (body.card_info !== undefined) {
-            const { name, number, expiry } = body.card_info ?? {};
+            const {
+                name,
+                number,
+                expiry
+            } = body.card_info ?? {};
 
             if (
                 !isNonBlankString(name) ||
@@ -356,9 +417,14 @@ export const updateCurrentUser = async (req, res) => {
                 });
             }
 
-            const [month, year] = expiry.split("/").map(Number);
+            const [month, year] =
+                expiry.split("/").map(Number);
 
-            const expiryDate = new Date(2000 + year, month, 1);
+            const expiryDate = new Date(
+                2000 + year,
+                month,
+                1
+            );
 
             if (expiryDate <= new Date()) {
                 return res.status(400).json({
@@ -366,15 +432,17 @@ export const updateCurrentUser = async (req, res) => {
                 });
             }
 
+            // Save card information without the CVV.
             fields.card_info = {
                 name: name.trim(),
                 number,
                 expiry
             };
 
-            fields.paymentMethodId = number.endsWith("1234")
-                ? "payment_approved"
-                : "payment_declined";
+            fields.paymentMethodId =
+                number.endsWith("1234")
+                    ? "payment_approved"
+                    : "payment_declined";
         }
 
         // Prevent duplicate email addresses.
@@ -432,16 +500,20 @@ export const forgotPassword = async (req, res) => {
             !isValidEmail(email.trim())
         ) {
             return res.status(400).json({
-                message: "Please enter a valid email address."
+                message:
+                    "Please enter a valid email address."
             });
         }
 
-        const normalizedEmail = email.trim().toLowerCase();
+        const normalizedEmail =
+            email.trim().toLowerCase();
 
         const successMessage =
             "If an account exists with this email, a password reset link will be sent.";
 
-        const user = await findByEmail(normalizedEmail);
+        const user = await findByEmail(
+            normalizedEmail
+        );
 
         if (!user) {
             return res.status(200).json({
@@ -450,7 +522,8 @@ export const forgotPassword = async (req, res) => {
         }
 
         // Generate a secure random token.
-        const token = randomBytes(32).toString("hex");
+        const token =
+            randomBytes(32).toString("hex");
 
         // Only store the hashed token in MongoDB.
         const tokenHash = createHash("sha256")
@@ -465,7 +538,9 @@ export const forgotPassword = async (req, res) => {
         const clientUrl = process.env.CLIENT_URL;
 
         if (!clientUrl) {
-            throw new Error("Missing CLIENT_URL configuration.");
+            throw new Error(
+                "Missing CLIENT_URL configuration."
+            );
         }
 
         const resetLink = new URL(
@@ -484,7 +559,9 @@ export const forgotPassword = async (req, res) => {
         // Send the password reset email.
         sendPasswordReset(user, resetLink.toString())
             .catch(() => {
-                console.error("Password reset email failed.");
+                console.error(
+                    "Password reset email failed."
+                );
             });
 
         return res.status(200).json({
@@ -492,10 +569,13 @@ export const forgotPassword = async (req, res) => {
         });
 
     } catch (error) {
-        console.error("Password reset request failed.");
+        console.error(
+            "Password reset request failed."
+        );
 
         return res.status(500).json({
-            message: "Unable to process password reset."
+            message:
+                "Unable to process password reset."
         });
     }
 };
@@ -548,7 +628,8 @@ export const resetPassword = async (req, res) => {
         }
 
         return res.status(200).json({
-            message: "Password reset successfully. You can now log in."
+            message:
+                "Password reset successfully. You can now log in."
         });
 
     } catch (error) {
