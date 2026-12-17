@@ -59,7 +59,7 @@ observe(EVENTS.PRODUCT_RESTOCKED, (product) =>
     }))
 );
 
-observe(EVENTS.DISCOUNT_SENT, ({ subject, message }) =>
+observe(EVENTS.COMMUNICATION_SENT, ({ subject, message }) =>
     notifySubscribers((firstName) => ({
         subject,
         text: `Hi ${firstName},\n\n${message}`

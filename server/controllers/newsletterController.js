@@ -36,8 +36,8 @@ export async function unsubscribe(req, res) {
     }
 }
 
-// For Administrator - sending a discount to every subscriber.
-export async function sendDiscount(req, res) {
+// For Administrator - sending a message to every subscriber.
+export async function sendCommunication(req, res) {
     const subject =
         typeof req.body?.subject === "string" ? req.body.subject.trim() : "";
     const message =
@@ -58,13 +58,13 @@ export async function sendDiscount(req, res) {
     try {
         const recipients = await newsletterDAO.countSubscribers();
 
-        shopEvents.emit(EVENTS.DISCOUNT_SENT, { subject, message });
+        shopEvents.emit(EVENTS.COMMUNICATION_SENT, { subject, message });
 
         return res
             .status(202)
-            .json({ message: "Discount is being sent.", recipients });
+            .json({ message: "Message is being sent.", recipients });
     } catch (error) {
-        console.error("Send discount error:", error);
-        return res.status(500).json({ message: "Unable to send discount." });
+        console.error("Send communication error:", error);
+        return res.status(500).json({ message: "Unable to send message." });
     }
 }

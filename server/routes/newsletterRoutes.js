@@ -4,7 +4,7 @@ import {
     getMySubscription,
     subscribe,
     unsubscribe,
-    sendDiscount
+    sendCommunication
 } from "../controllers/newsletterController.js";
 
 const router = express.Router();
@@ -15,6 +15,6 @@ router.get("/me", getMySubscription);
 router.post("/", subscribe);
 router.delete("/", unsubscribe);
 
-router.post("/discount", requireAdmin, sendDiscount);
+router.post("/communication", requireAdmin, sendCommunication);
 
 export default router;

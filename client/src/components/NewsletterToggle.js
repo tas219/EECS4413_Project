@@ -91,7 +91,7 @@ const NewsletterToggle = () => {
                 Join Our Newsletter
             </h2>
             <p className="newsletter__text">
-                Get notified about our new products, restocks and discounts.
+                Get notified about our new products, restocks and communications.
             </p>
             <button
                 type="button"

@@ -1303,7 +1303,7 @@ experimental css features but I am a bit too lazy to make the buttons myself*/
     color: var(--color-accent);
 }
 
-.discount-form {
+.communication-form {
     display: flex;
     flex-direction: column;
     width: 100%;
@@ -1315,7 +1315,7 @@ experimental css features but I am a bit too lazy to make the buttons myself*/
     border-radius: 24px;
 }
 
-.discount-form__title {
+.communication-form__title {
     margin: 0 0 16px;
     text-align: center;
     font-size: 24px;
@@ -1323,7 +1323,7 @@ experimental css features but I am a bit too lazy to make the buttons myself*/
     color: #ea3993;
 }
 
-.discount-form label {
+.communication-form label {
     align-self: flex-start;
     margin: 0 0 6px;
     text-align: left;
@@ -1331,8 +1331,8 @@ experimental css features but I am a bit too lazy to make the buttons myself*/
     color: #000;
 }
 
-.discount-form input,
-.discount-form textarea {
+.communication-form input,
+.communication-form textarea {
     width: 100%;
     box-sizing: border-box;
     margin: 0 0 12px;
@@ -1345,18 +1345,18 @@ experimental css features but I am a bit too lazy to make the buttons myself*/
     color: #000;
 }
 
-.discount-form textarea {
+.communication-form textarea {
     min-height: 90px;
     resize: vertical;
 }
 
-.discount-form input:focus,
-.discount-form textarea:focus {
+.communication-form input:focus,
+.communication-form textarea:focus {
     outline: 2px solid #ea3993;
     outline-offset: 1px;
 }
 
-.discount-form__button {
+.communication-form__button {
     width: 100%;
     margin-top: 8px;
     padding: 11px;
@@ -1370,22 +1370,22 @@ experimental css features but I am a bit too lazy to make the buttons myself*/
     cursor: pointer;
 }
 
-.discount-form__button:hover:not(:disabled) {
+.communication-form__button:hover:not(:disabled) {
     background: #333;
 }
 
-.discount-form__button:disabled {
+.communication-form__button:disabled {
     opacity: 0.6;
     cursor: not-allowed;
 }
 
-.discount-form__error {
+.communication-form__error {
     margin: 0 0 8px;
     color: #b00020;
     font-size: 14px;
 }
 
-.discount-form__status {
+.communication-form__status {
     margin: 0 0 8px;
     color: #ea3993;
     font-size: 14px;
