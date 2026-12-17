@@ -1,18 +1,11 @@
-import Product from '../models/Product.js';
-import Brand from '../models/Brand.js';
 import mongoose from 'mongoose';
+import * as productDAO from '../dao/productDAO.js';
 import { shopEvents, EVENTS } from '../events/shopEvents.js';
-
-// Replaces brandId / categoryId (plain ids) with { _id, name } in responses.
-const populateFields = [
-    { path: 'brandId', select: 'name' },
-    { path: 'categoryId', select: 'name' }
-];
 
 //get all products
 const getAllProducts = async (req, res) => {
     try {
-        const products = await Product.find().populate(populateFields);
+        const products = await productDAO.findAll();
         res.json(products);
     } catch (error) {
         console.error('Error fetching products:', error);
@@ -26,8 +19,8 @@ const getProductById = async (req, res) => {
         if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
             return res.status(400).json({ error: 'Invalid product ID' });
         }
-        
-        const product = await Product.findById(req.params.id).populate(populateFields);
+
+        const product = await productDAO.findById(req.params.id);
         if (!product) {
             return res.status(404).json({ error: 'Product not found' });
         }
@@ -44,7 +37,7 @@ const getProductsByCategory = async (req, res) => {
         if (!mongoose.Types.ObjectId.isValid(req.params.categoryId)) {
             return res.status(400).json({ error: 'Invalid category ID' });
         }
-        const products = await Product.find({ categoryId: req.params.categoryId }).populate(populateFields);
+        const products = await productDAO.findByCategory(req.params.categoryId);
         res.json(products);
     } catch (error) {
         console.error('Error fetching products by category:', error);
@@ -58,9 +51,9 @@ const getProductsByBrand = async (req, res) => {
         if (!mongoose.Types.ObjectId.isValid(req.params.brandId)) {
             return res.status(400).json({ error: 'Invalid brand ID' });
         }
-        const products = await Product.find({ brandId: req.params.brandId }).populate(populateFields);
+        const products = await productDAO.findByBrand(req.params.brandId);
         res.json(products);
-    } catch (error) { 
+    } catch (error) {
         console.error('Error fetching products by brand:', error);
         res.status(500).json({ error: error.message });
     }
@@ -69,7 +62,7 @@ const getProductsByBrand = async (req, res) => {
 //get all bestseller products
 const getBestsellerProducts = async (req, res) => {
     try {
-        const products = await Product.find({ bestseller: true }).populate(populateFields);
+        const products = await productDAO.findBestsellers();
         res.json(products);
     } catch (error) {
         console.error('Error fetching bestseller products:', error);
@@ -80,15 +73,14 @@ const getBestsellerProducts = async (req, res) => {
 //search products by keyword (name, description, or brand name)
 const searchProducts = async (req, res) => {
     try {
-        const { keyword } = req.query;
-        const brandIds = await Brand.find({ name: { $regex: keyword, $options: 'i' } }).select('_id');
-        const products = await Product.find({
-            $or: [
-                { name: { $regex: keyword, $options: 'i' } },
-                { description: { $regex: keyword, $options: 'i' } },
-                { brandId: { $in: brandIds.map((brand) => brand._id) } }
-            ]
-        }).populate(populateFields);
+        const keyword =
+            typeof req.query.keyword === 'string' ? req.query.keyword.trim() : '';
+
+        if (!keyword) {
+            return res.status(400).json({ error: 'A search keyword is required' });
+        }
+
+        const products = await productDAO.search(keyword);
         res.json(products);
     } catch (error) {
         console.error('Error searching products:', error);
@@ -99,9 +91,7 @@ const searchProducts = async (req, res) => {
 //create a new product
 const createProduct = async (req, res) => {
     try {
-        const product = await Product.create(req.body);
-        // populate after saving so the response has the same shape as the GET routes
-        await product.populate(populateFields);
+        const product = await productDAO.create(req.body);
         shopEvents.emit(EVENTS.PRODUCT_CREATED, { _id: product._id, name: product.name });
         res.status(201).json(product);
     } catch (error) {
@@ -116,8 +106,7 @@ const updateProduct = async (req, res) => {
         if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
             return res.status(400).json({ error: 'Invalid product ID' });
         }
-        const product = await Product.findByIdAndUpdate(req.params.id, req.body, { new: true })
-            .populate(populateFields);
+        const product = await productDAO.update(req.params.id, req.body);
         if (!product) {
             return res.status(404).json({ error: 'Product not found' });
         }
@@ -134,7 +123,7 @@ const deleteProduct = async (req, res) => {
         if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
             return res.status(400).json({ error: 'Invalid product ID' });
         }
-        const product = await Product.findByIdAndDelete(req.params.id);
+        const product = await productDAO.remove(req.params.id);
         if (!product) {
             return res.status(404).json({ error: 'Product not found' });
         }

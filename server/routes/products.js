@@ -21,14 +21,17 @@ router.get('/products/brand/:brandId', productController.getProductsByBrand);
 //Get bestseller products
 router.get('/bestsellers', productController.getBestsellerProducts);
 
+//These are currently unused in our application (admin uses their own routes)
+//So keeping these is lk a vulnerability since they are not protected by authentication and authorization middleware
+
 //Post a new product
-router.post('/products', productController.createProduct);
+// router.post('/products', productController.createProduct);
 
 //Update a product by ID
-router.put('/products/:id', productController.updateProduct);
+// router.put('/products/:id', productController.updateProduct);
 
 //Delete a product by ID
-router.delete('/products/:id', productController.deleteProduct);
+// router.delete('/products/:id', productController.deleteProduct);
 
 
 export default router;
