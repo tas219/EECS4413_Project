@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { CircleUserRound } from "lucide-react";
@@ -64,7 +65,7 @@ function formatExpiry(event) {
 
 // Card validation
 
-function validateCard(card_info) {
+export function validateCard(card_info) {
     if (!card_info.name) {
         return "Please enter the cardholder name.";
     }
@@ -179,7 +180,7 @@ function AddressFields({ prefix, title, address }) {
 
 // Card information fields
 
-function CardFields({ user }) {
+export function CardFields({ user = {} }) {
     const card_info = user.card_info ?? {};
 
     return (

@@ -21,12 +21,20 @@ const customerFields = [
 
 // Get dashboard statistics.
 export const getDashboardStats = async () => {
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    const start = new Date(today);
+    start.setUTCDate(start.getUTCDate() - 6);
+    const end = new Date(today);
+    end.setUTCDate(end.getUTCDate() + 1);
+
     const [
         products,
         lowStock,
         customers,
         orders,
-        sales
+        sales,
+        dailySales
     ] = await Promise.all([
         Product.countDocuments(),
 
@@ -56,14 +64,27 @@ export const getDashboardStats = async () => {
                     }
                 }
             }
+        ]),
+        Order.aggregate([
+            { $match: { status: { $ne: "cancelled" }, createdAt: { $gte: start, $lt: end } } },
+            { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: "UTC" } }, revenueCents: { $sum: "$totals.totalCents" }, orders: { $sum: 1 } } }
         ])
     ]);
+
+    const salesByDay = Array.from({ length: 7 }, (_, index) => {
+        const date = new Date(start);
+        date.setUTCDate(date.getUTCDate() + index);
+        const key = date.toISOString().slice(0, 10);
+        const day = dailySales.find(item => item._id === key);
+        return { date: key, revenueCents: day?.revenueCents ?? 0, orders: day?.orders ?? 0 };
+    });
 
     return {
         products,
         lowStock,
         customers,
         orders,
+        salesByDay,
         totalSalesCents:
             sales[0]?.totalSalesCents ?? 0
     };

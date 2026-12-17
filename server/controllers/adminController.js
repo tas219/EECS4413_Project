@@ -1,3 +1,4 @@
+import Order from "../models/Order.js";
 import mongoose from "mongoose";
 import * as adminDAO from "../dao/adminDAO.js";
 import Product from "../models/Product.js";
@@ -160,7 +161,7 @@ export const getProductOptions = async (req, res) => {
     }
 };
 
-// Add a new product.
+// Add a new product or edit an existing product.
 export const addProduct = async (req, res) => {
     try {
         const {
@@ -205,7 +206,7 @@ export const addProduct = async (req, res) => {
             });
         }
 
-        const product = await adminDAO.createProduct({
+        const fields = {
             name: name.trim(),
             description: description.trim(),
             price,
@@ -214,9 +215,66 @@ export const addProduct = async (req, res) => {
             brandId,
             imageUrl: imageUrl.trim(),
             bestseller: bestseller === true
-        });
+        };
 
-         shopEvents.emit(EVENTS.PRODUCT_CREATED, { _id: product._id, name: product.name });
+        // Edit an existing product when an ID is provided.
+        if (req.params.id) {
+            if (!mongoose.isValidObjectId(req.params.id)) {
+                return res.status(400).json({
+                    message: "Invalid product ID."
+                });
+            }
+
+            const previous = await Product.findById(
+                req.params.id
+            );
+
+            if (!previous) {
+                return res.status(404).json({
+                    message: "Product not found."
+                });
+            }
+
+            const product = await Product.findByIdAndUpdate(
+                req.params.id,
+                { $set: fields },
+                {
+                    new: true,
+                    runValidators: true
+                }
+            );
+
+            if (!product) {
+                return res.status(404).json({
+                    message: "Product not found."
+                });
+            }
+
+            // Notify customers if the product is restocked.
+            if (previous.quantity === 0 && quantity > 0) {
+                shopEvents.emit(
+                    EVENTS.PRODUCT_RESTOCKED,
+                    {
+                        _id: product._id,
+                        name: product.name
+                    }
+                );
+            }
+
+            return res.json(product);
+        }
+
+        // Create a new product when no ID is provided.
+        const product =
+            await adminDAO.createProduct(fields);
+
+        shopEvents.emit(
+            EVENTS.PRODUCT_CREATED,
+            {
+                _id: product._id,
+                name: product.name
+            }
+        );
 
         return res.status(201).json(product);
 
@@ -247,7 +305,10 @@ export const updateStock = async (req, res) => {
             });
         }
 
-        const previous = await Product.findById(id).select("quantity").lean();
+        const previous = await Product.findById(id)
+            .select("quantity")
+            .lean();
+
         const product = await adminDAO.updateStock(
             id,
             quantity
@@ -259,8 +320,18 @@ export const updateStock = async (req, res) => {
             });
         }
 
-        if (previous && previous.quantity === 0 && quantity > 0) {
-        shopEvents.emit(EVENTS.PRODUCT_RESTOCKED, { _id: product._id, name: product.name });
+        if (
+            previous &&
+            previous.quantity === 0 &&
+            quantity > 0
+        ) {
+            shopEvents.emit(
+                EVENTS.PRODUCT_RESTOCKED,
+                {
+                    _id: product._id,
+                    name: product.name
+                }
+            );
         }
 
         return res.json(product);
@@ -530,6 +601,57 @@ export const getSalesOrder = async (req, res) => {
         }
 
         return res.json({ order });
+
+    } catch (error) {
+        return handleError(res, error);
+    }
+};
+
+// Update the status of an existing order.
+export const updateOrderStatus = async (req, res) => {
+    try {
+        const { orderNumber } = req.params;
+        const { status } = req.body ?? {};
+
+        const validStatuses = [
+            "placed",
+            "shipped",
+            "delivered",
+            "cancelled"
+        ];
+
+        if (!isNonBlankString(orderNumber)) {
+            return res.status(400).json({
+                message: "Invalid order number."
+            });
+        }
+
+        if (!validStatuses.includes(status)) {
+            return res.status(400).json({
+                message: "Invalid order status."
+            });
+        }
+
+        const order = await Order.findOneAndUpdate(
+            {
+                orderNumber: orderNumber.trim()
+            },
+            {
+                $set: { status }
+            },
+            {
+                new: true,
+                runValidators: true
+            }
+        );
+
+        if (!order) {
+            return res.status(404).json({
+                message: "Order not found."
+            });
+        }
+
+        return res.json(order);
 
     } catch (error) {
         return handleError(res, error);
